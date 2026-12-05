@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa Studio</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mountains-of-christmas@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/600.css">
+<style>
+/* VOICE: playful, secretive, festive. IDEA: a gift you open. PICTURE: the gift box and the name inside it.
+   COLOUR: deep red, emerald, gold, cream (Diwali and Birthday swap the palette). TYPE: Mountains of Christmas + Fredoka. LAYOUT: one phone-width column of cards. */
+:root{color-scheme:light;--bg1:#7a0f1f;--bg2:#0b3d2b;--accent:#c8102e;--accent2:#0f6b47;--gold:#e6b84a;--card:#fff8ec;--ink:#2b1a12;--muted:#6f5f50;--line:#e8d9bf;--display:'Mountains of Christmas','Fredoka',cursive}
+body.t-diwali{--bg1:#4a0d6e;--bg2:#12051f;--accent:#d9480f;--accent2:#7b2cbf;--gold:#ffb703;--card:#fff6e6;--display:'Fredoka',system-ui,sans-serif}
+body.t-birthday{--bg1:#ff5d8f;--bg2:#1f7a70;--accent:#e63973;--accent2:#1d7f74;--gold:#ffd23f;--card:#fffaf3;--display:'Fredoka',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:'Fredoka',system-ui,sans-serif;font-size:16px;color:var(--ink);background:radial-gradient(circle at 20% 0%,var(--bg1),var(--bg2) 75%);background-attachment:fixed;min-height:100vh;overflow-x:clip}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.lights{position:fixed;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-around;z-index:2;pointer-events:none;border-top:2px solid rgba(0,0,0,.45)}
+.lights span{width:11px;height:16px;border-radius:50% 50% 45% 45%;margin-top:4px;animation:tw 1.4s infinite alternate;box-shadow:0 0 12px currentColor}
+.lights span:nth-child(4n+1){background:#ff4d4d;color:#ff4d4d}.lights span:nth-child(4n+2){background:#ffd23f;color:#ffd23f;animation-delay:.35s}
+.lights span:nth-child(4n+3){background:#3ddc84;color:#3ddc84;animation-delay:.7s}.lights span:nth-child(4n){background:#5ec8ff;color:#5ec8ff;animation-delay:1.05s}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+header{position:relative;z-index:3;text-align:center;padding:40px 16px 4px;color:#fff}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(2rem,8vw,2.6rem);line-height:1.08;margin:0;color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35);text-wrap:balance}
+body.t-diwali h1,body.t-birthday h1{font-weight:600}
+.sub{opacity:.85;margin-top:4px}
+.count{display:inline-block;margin-top:10px;background:rgba(0,0,0,.28);padding:7px 16px;border-radius:999px;font-size:.95rem}
+.pills{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.pills a,.pills button{border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.22);color:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.pills .on{background:var(--gold);color:#2b1a00;border-color:var(--gold)}
+main{position:relative;z-index:3;max-width:560px;margin:0 auto;padding:4px 14px 30px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.card h2{font-family:var(--display);font-weight:700;color:var(--accent);margin:0 0 8px;font-size:1.65rem;line-height:1.15}
+body.t-diwali .card h2,body.t-birthday .card h2{font-weight:600}
+.card h3{margin:16px 0 6px;font-size:1.05rem}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.95rem}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400}
+label.check input{width:22px;height:22px;flex:none;accent-color:var(--accent2)}
+input,textarea,select{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,select:focus,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:12px 18px;font:600 1rem 'Fredoka',system-ui,sans-serif;cursor:pointer;background:var(--accent);color:#fff;min-height:48px;text-decoration:none}
+.btn:active{transform:scale(.97)}.btn[disabled]{opacity:.5;cursor:default}
+.btn.big{width:100%;font-size:1.15rem;padding:16px}.btn.alt{background:var(--accent2)}.btn.gold{background:var(--gold);color:#3a2500}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid currentColor}.btn.sm{padding:8px 12px;min-height:40px;font-size:.9rem;border-radius:10px}
+.btn.on{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1;min-width:130px}
+.muted{color:var(--muted);font-size:.92rem}
+.chip{display:inline-block;padding:4px 11px;border-radius:999px;background:#f1e4cc;font-size:.85rem;margin:3px 2px}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}.person:last-child{border-bottom:0}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+.names button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:#fff;font:600 1rem 'Fredoka',sans-serif;cursor:pointer;color:var(--ink)}
+.names button:hover{border-color:var(--gold)}.names button[disabled]{opacity:.45;cursor:default;text-decoration:line-through}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.stat{background:#fff;border-radius:14px;padding:10px;text-align:center;font-size:.88rem}.stat b{display:block;font-size:1.6rem;color:var(--accent2)}
+.bar{height:6px;background:#eee;border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.note{background:#fffbe0;border-left:5px solid var(--gold);padding:10px 12px;margin:10px 0;border-radius:4px 14px 14px 4px;transform:rotate(-.7deg);animation:slip .55s ease-out;box-shadow:0 4px 10px rgba(0,0,0,.1);overflow-wrap:anywhere}
+.note.mine{background:#eaf6ef;border-color:var(--accent2);transform:rotate(.7deg);margin-left:24px}
+.note small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:3px}
+@keyframes slip{from{transform:translate(-30px,-10px) rotate(-6deg);opacity:0}}
+.empty{text-align:center;color:var(--muted);padding:10px;font-size:.95rem}
+.giftbox{position:relative;width:170px;height:160px;margin:44px auto 8px;cursor:pointer}
+.giftbox .base{position:absolute;bottom:0;left:10px;width:150px;height:105px;background:var(--accent);border-radius:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
+.giftbox .base::before{content:'';position:absolute;left:65px;top:0;width:20px;height:100%;background:var(--gold)}
+.giftbox .lid{position:absolute;top:32px;left:0;width:170px;height:34px;background:var(--accent);filter:brightness(1.15);border-radius:8px;transition:transform .9s cubic-bezier(.5,-.6,.4,1.6);z-index:2}
+.giftbox .lid::before{content:'';position:absolute;left:75px;top:0;width:20px;height:100%;background:var(--gold)}
+.giftbox .lid::after{content:'🎀';position:absolute;top:-36px;left:63px;font-size:42px}
+.giftbox.open .lid{transform:translate(70px,-30px) rotate(32deg)}
+.giftbox.shake{animation:shake .22s infinite}
+@keyframes shake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.tap{text-align:center;font-weight:600;color:var(--accent2);animation:tw 1s infinite alternate}
+.big-name{font-family:var(--display);font-weight:700;font-size:clamp(2.1rem,10vw,2.8rem);line-height:1.1;color:var(--accent);text-align:center;animation:pop .7s cubic-bezier(.3,1.6,.5,1);margin:6px 0;overflow-wrap:anywhere}
+body.t-diwali .big-name,body.t-birthday .big-name{font-weight:600}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.center{text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(10,5,5,.85);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+.shuffle{font-family:var(--display);font-weight:700;font-size:2.2rem;color:var(--gold);min-height:3.2rem;margin-top:8px}
+.modal{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;max-width:420px;width:100%;text-align:left}
+.idea{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:2px dashed var(--gold)}.idea b{display:block}
+.variants button{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;cursor:pointer;color:var(--ink)}
+.variants button:hover{border-color:var(--gold)}
+.err{background:#ffe8e8;color:#8a1020;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:.95rem}
+.info{background:#eef6ff;color:#173a5e;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.92rem}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d1d1d;color:#fff;padding:11px 18px;border-radius:999px;z-index:40;opacity:0;transition:.3s;max-width:90vw;text-align:center;font-size:.95rem;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="t-christmas">
+<canvas id="fx"></canvas>
+<div class="lights" id="lights"></div>
+<header id="hdr"><h1>🎅 Secret Santa Studio</h1><div class="sub">A fair draw. A private page. A little mystery.</div></header>
+<main id="app"><div class="card center"><h2>Opening the workshop…</h2><p class="muted">Fetching your gift exchange.</p></div></main>
+<div id="toast"></div>
+
+<script>
+{
+const SHARE_URL='https://claude.ai/artifact/X96ATk94qtUmXbQr8nYHM7';
+/* ---------- state ---------- */
+let db=null,user=null,ai=null,myId=null,isHost=false,canWrite=true;
+let cfg=null,people={},notes=[],thanks={},loaded=false,timedOut=false,noDb=false;
+const S={editing:false,err:'',ideas:{},ideasBusy:false,variants:null,mystBusy:false,boxOpened:{},drawing:false};
+const THEMES={
+  christmas:{label:'Christmas',title:'Secret Santa Studio',santa:'Secret Santa',emoji:'🎅',day:'gift day',helpers:'elves'},
+  diwali:{label:'Diwali',title:'Diwali Gifting Studio',santa:'Secret Gifter',emoji:'🪔',day:'Diwali gifting day',helpers:'diyas'},
+  birthday:{label:'Birthday',title:'Birthday Surprise Studio',santa:'Secret Gifter',emoji:'🎂',day:'surprise day',helpers:'party planners'}
+};
+const theme=()=>(cfg&&THEMES[cfg.theme])?cfg.theme:'christmas';
+const T=()=>THEMES[theme()];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function uid(n){const c='abcdefghjkmnpqrstuvwxyz23456789';const r=new Uint32Array(n);crypto.getRandomValues(r);let s='';for(let i=0;i<n;i++)s+=c[r[i]%c.length];return s;}
+function fmtDate(d){if(!d)return '';const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2800);}
+const P=id=>(cfg&&cfg.people||[]).find(p=>p.id===id);
+const nameOf=id=>{const p=P(id);return p?p.name:'Someone';};
+const st=id=>people[id]||{};
+function seal(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).split('').reverse().join('');}
+function unseal(s){try{return JSON.parse(decodeURIComponent(escape(atob(String(s).split('').reverse().join('')))));}catch(e){return {};}}
+const assign=()=>cfg&&cfg.sealed?unseal(cfg.sealed):{};
+const giverOf=id=>{const a=assign();return Object.keys(a).find(g=>a[g]===id);};
+const meP=()=>cfg&&myId?(cfg.people||[]).find(p=>st(p.id).claimedBy===myId):null;
+function countdown(){
+  if(!cfg||!cfg.date)return '';const [y,m,d]=cfg.date.split('-').map(Number);const ms=new Date(y,m-1,d)-Date.now();
+  if(ms>0){const dd=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return `⏳ ${dd} day${dd===1?'':'s'}, ${h} hr${h===1?'':'s'} to ${T().day}`;}
+  if(ms>-864e5)return `🎁 It's ${T().day}!`;return `✨ ${T().day} has been and gone`;
+}
+function copy(text){
+  const fallback=()=>modal(`<h2 style="font-family:var(--display);color:var(--accent);margin:0 0 8px">Copy this</h2><textarea rows="6" id="cp">${esc(text)}</textarea><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-m="ok">Done</button></div>`).then(()=>{});
+  try{navigator.clipboard.writeText(text).then(()=>toast('Copied ✨'),fallback);}catch(e){fallback();}
+}
+function modal(html){return new Promise(res=>{const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="modal">${html}</div>`;document.body.appendChild(o);
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;o.remove();res(b.dataset.m==='ok');});const ta=o.querySelector('textarea');if(ta)ta.select();});}
+const ask=(msg,ok='Yes')=>modal(`<p style="font-size:1.05rem;margin:0 0 16px">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" data-m="no">Cancel</button><button class="btn sm" data-m="ok">${esc(ok)}</button></div>`);
+
+async function write(fn){
+  try{await fn();return true;}
+  catch(e){const c=e&&e.code;
+    if(c==='invalid_argument'){canWrite=false;toast('You can only view this exchange. Ask the host for Contributor access.');render();}
+    else if(c==='quota_exceeded')toast('The exchange is full. Ask the host to tidy it up.');
+    else if(c==='resource_exhausted')toast('Slow down a moment, then try again.');
+    else toast('Could not save. Check your connection and try again.');
+    return false;}
+}
+const savePerson=(id,patch)=>write(()=>db.doc('people/'+id).set(Object.assign({},st(id),patch)));
+const saveCfg=patch=>write(()=>db.doc('ss/config').update(patch));
+
+/* ---------- gift ideas & hints (AI with offline fallback) ---------- */
+const CATALOG=[
+ {cat:'coffee',k:['coffee','cafe','espresso','latte'],items:[['Single-origin coffee beans with a hand grinder',950],['Pour-over coffee kit',700],['Cold brew bottle with a filter',450],['Coffee sampler pack',350]]},
+ {cat:'chai and tea',k:['tea','chai','matcha'],items:[['Masala chai and Assam tea sampler',400],['Hand-painted kulhad chai set',350],['Glass tea-infuser bottle',300],['Loose-leaf tea in a gift tin',250]]},
+ {cat:'reading',k:['book','read','novel','kindle','poetry'],items:[['Bestselling paperback in their favourite genre',400],['Leather bookmark with a clip-on book light',300],['Bookish scented candle',350]]},
+ {cat:'plants',k:['plant','garden','succulent','flower'],items:[['Money plant in a ceramic pot',350],['Succulent trio',300],['Kitchen herb grow kit',400]]},
+ {cat:'tech',k:['tech','gadget','phone','laptop','headphone','earbuds','speaker'],items:[['Phone stand with a cable organiser',300],['Mini Bluetooth speaker',900],['Padded laptop sleeve',600]]},
+ {cat:'music',k:['music','song','guitar','vinyl','concert'],items:[['Guitar pick set with a keychain case',250],['Retro-style Bluetooth speaker',900],['Framed lyric print of their favourite song',450]]},
+ {cat:'fitness',k:['gym','fitness','yoga','run','sport','cricket','football','badminton'],items:[['Yoga strap and block set',450],['Insulated sports bottle',500],['Resistance bands set',400]]},
+ {cat:'art and craft',k:['art','draw','paint','sketch','craft','doodle'],items:[['Watercolour starter set',500],['Sketchbook with fineliner pens',350],['DIY embroidery kit',400]]},
+ {cat:'food',k:['chocolate','snack','sweet','food','cook','bake','spice'],items:[['Artisanal chocolate box',450],['Regional spice-blend gift set',400],['Gourmet snack hamper',600]]},
+ {cat:'games',k:['game','puzzle','board','cards','chess'],items:[['Party card game',500],['1000-piece jigsaw puzzle',450],['Magnetic travel chess',350]]},
+ {cat:'stationery',k:['stationery','journal','notebook','pen','planner','desk','diary'],items:[['2027 desk planner',350],['Premium journal with gel pens',400],['Sticky-note and washi-tape kit',250]]},
+ {cat:'travel',k:['travel','trip','bag','trek','hiking'],items:[['Travel pouch organiser set',450],['Neck pillow with an eye mask',400]]},
+ {cat:'cosy wear',k:['cozy','cosy','socks','scarf','winter','hoodie'],items:[['Pack of fun printed socks',300],['Soft woollen scarf',500]]},
+ {cat:'home',k:['candle','home','decor','lamp','mug'],items:[['Scented soy candle',350],['Fairy-light jar',300],['Personalised name mug',300]]}
+];
+const GENERIC=[['Personalised name mug',300],['Artisanal chocolate box',450],['Money plant in a ceramic pot',350],['Pack of fun printed socks',300],['Premium journal with gel pens',400],['Fairy-light jar',300]];
+function localIdeas(to,budget){
+  const text=((to.wishlist||[]).join(' ')+' '+(to.likes||'')).toLowerCase();
+  const avoid=(to.avoid||'').toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3);const bad=n=>avoid.some(w=>n.toLowerCase().includes(w));
+  const out=[],seen=new Set();
+  shuffle(CATALOG.filter(c=>c.k.some(k=>text.includes(k)))).forEach(c=>{for(const i of shuffle(c.items.slice()))if(out.length<3&&i[1]<=budget&&!bad(i[0])&&!seen.has(i[0])){out.push({n:i[0],p:i[1],why:`They seem to love ${c.cat}`});seen.add(i[0]);break;}});
+  for(const i of shuffle(GENERIC.slice()))if(out.length<3&&i[1]<=budget&&!bad(i[0])&&!seen.has(i[0])){out.push({n:i[0],p:i[1],why:'A safe crowd-pleaser'});seen.add(i[0]);}
+  if(!out.length)out.push({n:'A handwritten card with their favourite snack',p:Math.min(budget,150),why:'Small budget, big smile'});
+  return out;
+}
+function localMyst(t){
+  const q=/\?\s*$/.test(t);let c=t.trim().replace(/[?.!]+\s*$/,'');c=c.charAt(0).toLowerCase()+c.slice(1);const e=q?'?':'.';
+  return shuffle([`🕵️ Case file #${100+Math.floor(Math.random()*900)}: the ${T().helpers} need to know… ${c}${e}`,`A little bird is asking for a friend: ${c}${q?'?':'…'} 🐦`,`🔮 My crystal ball is cloudy. Help it out: ${c}${e}`,`📜 Riddle me this, dear giftee: ${c}${e}`,`Someone who is definitely NOT sitting near you wonders: ${c}${q?'?':'…'} 👀`,`Psst. Asking purely for science: ${c}${e} 🧪`]).slice(0,3);
+}
+async function aiJSON(prompt){
+  if(!ai)throw {code:'none'};
+  if(typeof ai.json==='function')return await ai.json(prompt,{modelTier:'quick'});
+  const r=await ai(prompt,{modelTier:'quick'});const m=String(r.text||'').match(/\[[\s\S]*\]/);return JSON.parse(m?m[0]:'[]');
+}
+
+/* ---------- draw ---------- */
+function runDraw(c){
+  const ids=c.people.map(p=>p.id),n=ids.length;
+  if(n<3)return {error:'You need at least 3 people for a fair, secret draw.'};
+  const team=id=>(P(id).team||'').toLowerCase();
+  const blocked=(a,b)=>c.blocks.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+  const ok=(g,r)=>g!==r&&!blocked(g,r)&&!(c.sameTeamBlock&&team(g)&&team(g)===team(r));
+  for(const g of ids)if(!ids.some(r=>ok(g,r)))return {error:`${nameOf(g)} isn't allowed to gift anyone with the current rules. Remove a blocked pair or switch off the same-team rule.`};
+  for(const r of ids)if(!ids.some(g=>ok(g,r)))return {error:`Nobody is allowed to gift ${nameOf(r)} with the current rules. Remove a blocked pair or switch off the same-team rule.`};
+  if(c.sameTeamBlock){const k={};ids.forEach(i=>{const t=team(i);if(t)k[t]=(k[t]||0)+1;});for(const t in k)if(k[t]>n-k[t])return {error:`The "${t}" team has ${k[t]} of the ${n} people, so there aren't enough people outside it. Switch off the same-team rule or add people.`};}
+  for(let at=0;at<40;at++){
+    const a={},used=new Set();let steps=0;
+    const order=shuffle(ids.slice()).sort((x,y)=>ids.filter(r=>ok(x,r)).length-ids.filter(r=>ok(y,r)).length);
+    const dfs=i=>{if(i===order.length)return true;const g=order[i];
+      for(const r of shuffle(ids.filter(r=>!used.has(r)&&ok(g,r)&&!(c.noSwap&&a[r]===g)))){a[g]=r;used.add(r);if(dfs(i+1))return true;delete a[g];used.delete(r);if(++steps>40000)return false;}
+      return false;};
+    if(dfs(0))return {assign:a};
+  }
+  return {error:`The rules are too tight for a valid draw${c.noSwap?'. Try switching off "no two-way swaps"':''}${c.sameTeamBlock?', relaxing the same-team rule':''}${c.blocks.length?' or removing a blocked pair':''}.`};
+}
+
+/* ---------- views ---------- */
+function route(){const h=location.hash.slice(1);return ['me','host','reveal','wall'].includes(h)?h:(isHost&&(!cfg||!meP())?'host':'me');}
+function renderHeader(){
+  const r=route(),cd=countdown();
+  const tabs=[['me','My gift'],...(isHost?[['host','Host']]:[]),...(cfg&&cfg.revealed?[['reveal','Reveal'],['wall','Thank-you wall']]:[])];
+  $('#hdr').innerHTML=`<h1>${T().emoji} ${esc(cfg?cfg.name:T().title)}</h1><div class="sub">${esc(T().title)}</div>${cd?`<div class="count">${cd}</div>`:''}
+   ${cfg?`<nav class="pills">${tabs.map(([k,l])=>`<a href="#${k}" class="${r===k?'on':''}">${l}</a>`).join('')}</nav>`:''}`;
+}
+function viewCreate(){
+  const c=cfg;
+  const ppl=c?c.people.map(p=>p.team?`${p.name}, ${p.team}`:p.name).join('\n'):'';
+  const blk=c?c.blocks.map(([a,b])=>`${nameOf(a)} & ${nameOf(b)}`).join('\n'):'';
+  return `<div class="card"><h2>${c?'Edit your exchange':'Start a gift exchange'}</h2>
+  <p class="muted">Everyone opens this same page, picks their name and sees only their own match. Nobody, not even you, sees who drew whom until reveal day.</p>
+  <label for="f-name">Event name</label><input id="f-name" maxlength="60" value="${esc(c?c.name:'Team Secret Santa 2026')}">
+  <div class="row"><div class="grow"><label for="f-budget">Budget (₹)</label><input id="f-budget" type="number" min="50" step="50" value="${c?c.budget:500}"></div><div class="grow"><label for="f-date">Gift day</label><input id="f-date" type="date" value="${esc(c?c.date:'2026-12-24')}"></div></div>
+  <label>Theme</label><div class="row">${Object.entries(THEMES).map(([k,v])=>`<label class="check" style="margin:0 10px 0 0"><input type="radio" name="f-theme" value="${k}" ${theme()===k?'checked':''}> ${v.emoji} ${v.label}</label>`).join('')}</div>
+  <label for="f-people">Participants <span class="muted">(one per line; add “, Team” to group people)</span></label>
+  <textarea id="f-people" rows="8" placeholder="Ananya, HR&#10;Rohan, Sales&#10;Priya, Sales">${esc(ppl)}</textarea>
+  <label for="f-blocks">Pairs who must not draw each other <span class="muted">(one per line: Name &amp; Name)</span></label>
+  <textarea id="f-blocks" rows="3" placeholder="Meera &amp; Arjun">${esc(blk)}</textarea>
+  <label class="check"><input type="checkbox" id="f-team" ${c&&c.sameTeamBlock?'checked':''}> Nobody draws someone from their own team</label>
+  <label class="check"><input type="checkbox" id="f-swap" ${!c||c.noSwap?'checked':''}> No two-way swaps (if A gifts B, B won't gift A)</label>
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn ghost sm" data-act="sample">Load a sample team</button>${c?`<button class="btn ghost sm" data-act="canceledit">Cancel</button>`:''}</div>
+  <button class="btn big" style="margin-top:12px" data-act="create">${c?'Save changes':`Create the exchange ${T().emoji}`}</button></div>`;
+}
+const statusLabel=s=>s==='wrapped'?'🎁 wrapped':s==='bought'?'🛍️ bought':'⏳ not yet';
+function inviteText(){return `${T().emoji} You're in "${cfg.name}"! Open ${SHARE_URL||'the Secret Santa page'} , pick your name, add your wishlist and see who you're gifting. Budget ₹${cfg.budget}, ${T().day}: ${fmtDate(cfg.date)}. Keep it secret! 🤫`;}
+function viewHost(){
+  if(!isHost)return `<div class="card center"><h2>Host only</h2><p class="muted">Only the host can open this part.</p><a class="btn" href="#me">Go to my gift</a></div>`;
+  if(!cfg||S.editing)return viewCreate();
+  const ps=cfg.people,n=ps.length,joined=ps.filter(p=>st(p.id).claimedBy).length,wish=ps.filter(p=>(st(p.id).wishlist||[]).length).length,ready=ps.filter(p=>['bought','wrapped'].includes(st(p.id).status)).length;
+  const stat=(v,l,tot=true)=>`<div class="stat"><b>${v}${tot?`<span style="font-size:1rem;color:var(--muted)">/${n}</span>`:''}</b>${l}${tot?`<div class="bar"><i style="width:${Math.round(v/n*100)}%"></i></div>`:''}</div>`;
+  let h=`<div class="card"><h2>${cfg.drawn?'The pairs are sealed 🔒':'Get everyone in'}</h2>
+   <div><span class="chip">💰 ₹${esc(cfg.budget)}</span><span class="chip">📅 ${fmtDate(cfg.date)}</span><span class="chip">👥 ${n} people</span>${cfg.sameTeamBlock?'<span class="chip">🚫 No same-team</span>':''}${cfg.noSwap?'<span class="chip">🔁 No swaps</span>':''}${cfg.blocks.length?`<span class="chip">🙅 ${cfg.blocks.length} kept apart</span>`:''}</div>
+   <div class="stats">${stat(joined,'joined')}${stat(wish,'wishlists filled')}${stat(ready,'gifts ready')}${stat(notes.filter(x=>x.by==='giver').length,'hints sent',false)}</div>
+   <p class="muted" style="margin-top:10px">This dashboard never shows who drew whom.</p></div>`;
+  h+=`<div class="card"><h2>Invite the group</h2><p class="muted">Everyone uses this same page. Share it from the Share menu with your team as Contributors, then send this message.</p>
+   <div class="row"><button class="btn alt" data-act="copyinvite">Copy invite message</button><a class="btn gold" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(inviteText())}">WhatsApp</a>${cfg.drawn?`<button class="btn ghost" data-act="copynudge">Copy reminder</button>`:''}</div></div>`;
+  h+=`<div class="card"><h2>Who's in</h2>${ps.map(p=>{const s=st(p.id);return `<div class="person"><div><b>${esc(p.name)}</b>${p.team?` <span class="chip">${esc(p.team)}</span>`:''}<div class="muted">${s.claimedBy?'✅ joined':'✉️ not joined'} · ${(s.wishlist||[]).length?'📝 wishlist':'no wishlist'}${cfg.drawn?` · ${statusLabel(s.status)}`:''}</div></div>${s.claimedBy?`<button class="btn sm ghost" data-act="release" data-id="${p.id}">Free this name</button>`:''}</div>`;}).join('')}
+   <p class="muted">Picked the wrong name? “Free this name” lets them choose again and keeps the wishlist.</p></div>`;
+  if(!cfg.drawn){
+    h+=`<div class="card"><h2>Ready to draw?</h2><p class="muted">People can join and fill in wishlists before or after the draw.</p>
+     ${S.err?`<div class="err">${esc(S.err)}</div>`:''}
+     <button class="btn big" data-act="draw" style="margin-top:8px">Run the draw 🎲</button>
+     <div style="margin-top:10px"><button class="btn ghost sm" data-act="edit">Edit setup</button></div></div>`;
+  }else if(!cfg.revealed){
+    h+=`<div class="card"><h2>Reveal day 🥁</h2><p class="muted">Shows each pair one at a time with a drumroll, live on everyone's screen. Best on ${T().day}, on the big screen. After this the pairs are no longer secret.</p><button class="btn big gold" data-act="startreveal">Start the reveal</button></div>`;
+    if(!ps.some(p=>st(p.id).opened))h+=`<div class="card"><h2>Redo the draw?</h2><p class="muted">Possible only while nobody has opened their gift box.</p><button class="btn ghost sm" data-act="redraw">Undo draw and edit</button></div>`;
+  }else{
+    h+=`<div class="card"><h2>It's revealed 🎉</h2><div class="row"><a class="btn gold" href="#reveal">Back to the reveal</a><a class="btn alt" href="#wall">Thank-you wall (${Object.keys(thanks).length})</a></div></div>`;
+  }
+  h+=`<div class="card"><h2>Start over</h2><p class="muted">Deletes the exchange, wishlists, hints and notes for everyone.</p><button class="btn ghost sm" data-act="wipe">Delete this exchange</button></div>`;
+  return h;
+}
+function viewMe(){
+  if(!cfg)return isHost?`<div class="card center"><h2>Let's set it up</h2><p class="muted">You're the host. Create the exchange first.</p><a class="btn big" href="#host">Set up the exchange</a></div>`
+    :`<div class="card center"><h2>Not open yet</h2><p class="muted">Your host hasn't set up the gift exchange. Check back soon!</p></div>`;
+  const me=meP();
+  if(!me){
+    if(!myId)return `<div class="card center"><h2>Sign in to join</h2><p class="muted">Open this page signed in to Claude to pick your name.</p></div>`;
+    return `<div class="card"><h2>Which one are you?</h2><p class="muted">Pick your own name. It's tied to your account, so only you can see your match. Peeking spoils the magic.</p>
+     ${canWrite?'':`<div class="info">You can look around but not join. Ask the host to share this page with you as a Contributor.</div>`}
+     <div class="names">${cfg.people.map(p=>`<button data-act="claim" data-id="${p.id}" ${st(p.id).claimedBy||!canWrite?'disabled':''}>${esc(p.name)}</button>`).join('')}</div></div>`;
+  }
+  const s=st(me.id),Sn=T().santa;
+  const wishCard=`<div class="card"><h2>Your wishlist</h2><p class="muted">Up to three things. Your ${esc(Sn)} sees this.</p>
+   ${[0,1,2].map(i=>`<input id="w${i}" maxlength="80" style="margin-top:6px" aria-label="Wish ${i+1}" placeholder="${['A good book','Fancy chocolate','A desk plant'][i]}" value="${esc((s.wishlist||[])[i]||'')}">`).join('')}
+   <label for="w-likes">Things you love</label><input id="w-likes" maxlength="120" placeholder="chai, cricket, sketching" value="${esc(s.likes||'')}">
+   <label for="w-avoid">Please no…</label><input id="w-avoid" maxlength="120" placeholder="candles, mugs" value="${esc(s.avoid||'')}">
+   <button class="btn alt" style="margin-top:12px" data-act="savewish">Save my wishlist</button></div>`;
+  if(!cfg.drawn)return `<div class="card center"><h2>Hi ${esc(me.name)} 👋</h2><p>You're in! The host hasn't run the draw yet.</p><p class="muted">Fill in your wishlist now so your ${esc(Sn)} has something to go on.</p></div>`+wishCard;
+  const a=assign(),to=P(a[me.id]),fromId=giverOf(me.id),from=P(fromId);
+  if(!to)return `<div class="card center"><h2>You're not in this draw</h2><p class="muted">Ask the host to check the participant list.</p></div>`;
+  if(!S.boxOpened[me.id]&&!s.opened)return `<div class="card center"><h2>${esc(me.name)}, your gift awaits</h2><p class="muted">Tap the box to see who you're gifting.</p>
+    <div class="giftbox" id="box" data-act="openbox"><div class="lid"></div><div class="base"></div></div><div class="tap">Tap to open ✨</div></div>`;
+  const ts=st(to.id),give=notes.filter(m=>m.giver===me.id),recv=notes.filter(m=>m.receiver===me.id);
+  let h=`<div class="card center"><div class="muted">You are gifting</div><div class="big-name">${esc(to.name)}</div>
+   <div><span class="chip">💰 up to ₹${esc(cfg.budget)}</span><span class="chip">📅 ${fmtDate(cfg.date)}</span>${to.team?`<span class="chip">🏷️ ${esc(to.team)}</span>`:''}</div>
+   <div class="muted" style="margin-top:8px">🤫 Only you see this.</div></div>`;
+  h+=`<div class="card"><h2>${esc(to.name)}'s wishlist</h2>${(ts.wishlist||[]).length?`<ol>${ts.wishlist.map(w=>`<li>${esc(w)}</li>`).join('')}</ol>`:`<div class="empty">No wishlist yet. Slip them a sneaky note below to find out more!</div>`}
+   ${ts.likes?`<p><b>Loves:</b> ${esc(ts.likes)}</p>`:''}${ts.avoid?`<p><b>Please no:</b> ${esc(ts.avoid)}</p>`:''}
+   <button class="btn alt" data-act="ideas" ${S.ideasBusy?'disabled':''}>${S.ideasBusy?'Thinking…':`💡 Gift ideas within ₹${esc(cfg.budget)}`}</button>
+   ${(S.ideas[me.id]||[]).map(i=>`<div class="idea"><b>${esc(i.n)}</b><span class="muted">~₹${esc(i.p)} · ${esc(i.why)}</span></div>`).join('')}
+   <h3>Your gift status</h3><div class="row">${[['none','Not yet','ghost'],['bought','🛍️ Bought','alt'],['wrapped','🎁 Wrapped','gold']].map(([v,l,c])=>`<button class="btn sm ${c} ${(s.status||'none')===v?'on':''}" data-act="status" data-v="${v}">${l}</button>`).join('')}</div>
+   <p class="muted">The host only sees how many gifts are ready, never whose.</p></div>`;
+  h+=`<div class="card"><h2>Slip ${esc(to.name)} a note</h2><p class="muted">Anonymous hints and questions. They'll see “Your ${esc(Sn)} says…”.</p>
+   ${give.length?give.map(m=>m.by==='giver'?`<div class="note mine"><small>You, anonymously</small>${esc(m.text)}</div>`:`<div class="note"><small>${esc(to.name)} replied</small>${esc(m.text)}</div>`).join(''):`<div class="empty">No notes yet. Ask something sneaky!</div>`}
+   <textarea id="hint" rows="2" maxlength="280" aria-label="Your hint" placeholder="Is your favourite snack sweet or spicy?"></textarea>
+   <div class="row" style="margin-top:8px"><button class="btn gold sm" data-act="myst" ${S.mystBusy?'disabled':''}>${S.mystBusy?'Thinking…':'✨ Help me word this'}</button><button class="btn sm" data-act="sendhint">Slip it under the door</button></div>
+   ${S.variants?`<div class="variants" style="margin-top:8px"><div class="muted">Pick one to use:</div>${S.variants.map((v,i)=>`<button data-act="usevar" data-i="${i}">${esc(v)}</button>`).join('')}</div>`:''}</div>`;
+  h+=`<div class="card"><h2>Notes from your ${esc(Sn)}</h2>
+   ${recv.length?recv.map(m=>m.by==='giver'?`<div class="note"><small>Your ${esc(Sn)} says…</small>${esc(m.text)}</div>`:`<div class="note mine"><small>You replied</small>${esc(m.text)}</div>`).join(''):`<div class="empty">Nothing under the door yet 👀</div>`}
+   ${recv.length?`<textarea id="reply" rows="2" maxlength="280" aria-label="Your reply" placeholder="Maybe… 😏"></textarea><button class="btn sm alt" style="margin-top:8px" data-act="reply">Reply anonymously</button>`:''}</div>`;
+  h+=wishCard;
+  if(!cfg.revealed){
+    h+=`<div class="card"><h2>Who's your ${esc(Sn)}?</h2><p class="muted">Lock in a guess. It shows on reveal day.</p>
+     <select id="guess" aria-label="Your guess"><option value="">I have no idea…</option>${cfg.people.filter(p=>p.id!==me.id).map(p=>`<option value="${p.id}" ${s.guess===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+     <button class="btn gold sm" style="margin-top:8px" data-act="guess">Lock in my guess</button></div>`;
+  }else{
+    const mine=thanks[me.id],got=Object.values(thanks).filter(t=>t.to===me.id);
+    h+=`<div class="card center"><div class="muted">Your ${esc(Sn)} was</div><div class="big-name">${esc(from?from.name:'?')}</div>
+     <div class="muted">${s.guess?(s.guess===fromId?'🎯 You guessed right!':`You guessed ${esc(nameOf(s.guess))}. So close!`):'You never guessed. Mysterious!'}</div></div>
+     <div class="card"><h2>Say thank you</h2><textarea id="thx" rows="3" maxlength="300" aria-label="Thank-you note" placeholder="Thank you for…">${esc(mine?mine.text:'')}</textarea>
+     <button class="btn" style="margin-top:8px" data-act="thanks">${mine?'Update my note':`Send to ${esc(from?from.name:'')}`}</button>
+     ${got.map(t=>`<div class="note"><small>From ${esc(nameOf(t.from))}</small>${esc(t.text)}</div>`).join('')}</div>`;
+  }
+  return h;
+}
+function viewReveal(){
+  if(!cfg||!cfg.revealed)return `<div class="card center"><h2>Not yet!</h2><p class="muted">The host starts the reveal on ${T().day}.</p></div>`;
+  const a=assign(),order=cfg.revealOrder||[],i=cfg.revealIndex||0;
+  if(i>=order.length){const right=cfg.people.filter(p=>st(p.id).guess&&st(p.id).guess===giverOf(p.id)).length;
+    return `<div class="card center"><h2>That's everyone! 🎉</h2><p>${order.length} gifts, zero leaks.</p><p class="muted">${right} ${right===1?'person':'people'} guessed their ${esc(T().santa)} correctly.</p>
+    <div class="row" style="justify-content:center"><a class="btn alt" href="#wall">Open the thank-you wall</a>${isHost?`<button class="btn ghost sm" data-act="restartrev">Replay from the start</button>`:''}</div></div>`;}
+  const g=order[i],R=P(a[g]),rs=st(a[g]);if(!R)return '';
+  const shown=!!cfg.revealShown;
+  const gl=shown?(rs.guess?(rs.guess===g?`🎯 ${esc(R.name)} guessed it!`:`${esc(R.name)} guessed ${esc(nameOf(rs.guess))}`):`${esc(R.name)} didn't guess`):'';
+  return `<div class="card center"><div class="muted">Pair ${i+1} of ${order.length}</div><h2 style="margin-top:6px">Who gifted ${esc(R.name)}?</h2>
+   <div class="giftbox ${shown?'open':''} ${cfg.revealDrum?'shake':''}"><div class="lid"></div><div class="base"></div></div>
+   ${shown?`<div class="big-name">${esc(nameOf(g))}</div><div class="muted">${gl}</div>`:`<div class="shuffle" style="font-size:1.6rem">${cfg.revealDrum?'dum… dum… dum…':''}</div>`}
+   ${isHost?(shown?`<button class="btn big gold" style="margin-top:14px" data-act="nextpair">${i+1<order.length?'Next pair →':'Finish 🎉'}</button>`:`<button class="btn big" data-act="drum" ${cfg.revealDrum?'disabled':''}>Drumroll… 🥁</button>`):`<p class="muted">The host is running the reveal. Watch this space!</p>`}</div>`;
+}
+function viewWall(){
+  if(!cfg||!cfg.revealed)return `<div class="card center"><h2>Thank-you wall</h2><p class="muted">The wall opens after the reveal.</p></div>`;
+  const ts=Object.values(thanks).sort((x,y)=>(x.ts||0)-(y.ts||0));
+  return `<div class="card"><h2>Thank-you wall 💌</h2>${ts.length?ts.map(t=>`<div class="note"><small>${esc(nameOf(t.from))} → ${esc(nameOf(t.to))}</small>${esc(t.text)}</div>`).join(''):`<div class="empty">No notes yet. Write yours from “My gift”.</div>`}</div>`;
+}
+function render(){
+  document.body.className='t-'+theme();
+  if(fx.theme!==theme()){fx.theme=theme();seedFx();}
+  if(noDb){$('#app').innerHTML=`<div class="card center"><h2>Sign in to join</h2><p class="muted">This gift exchange lives on claude.ai. Open it signed in to see your match.</p></div>`;return;}
+  if(!loaded){$('#app').innerHTML=`<div class="card center"><h2>Opening the workshop…</h2><p class="muted">${timedOut?'This is taking longer than usual. Check your connection; it will load as soon as it can.':'Fetching your gift exchange.'}</p></div>`;return;}
+  renderHeader();
+  const keep={};document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]').forEach(el=>{if(el.type!=='radio')keep[el.id]=el.type==='checkbox'?el.checked:el.value;});
+  const radio=document.querySelector('#app input[name="f-theme"]:checked');
+  const act=document.activeElement&&document.activeElement.id;
+  const r=route();
+  $('#app').innerHTML=r==='host'?viewHost():r==='reveal'?viewReveal():r==='wall'?viewWall():viewMe();
+  for(const id in keep){const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=keep[id];else el.value=keep[id];}}
+  if(radio){const el=document.querySelector(`#app input[name="f-theme"][value="${radio.value}"]`);if(el)el.checked=true;}
+  if(act){const el=document.getElementById(act);if(el)el.focus();}
+}
+window.addEventListener('hashchange',()=>{S.err='';S.variants=null;render();scrollTo(0,0);});
+
+/* ---------- actions ---------- */
+function parseForm(){
+  const name=$('#f-name').value.trim()||'Secret Santa',budget=Math.max(50,parseInt($('#f-budget').value,10)||500),date=$('#f-date').value||'2026-12-24';
+  const th=(document.querySelector('input[name="f-theme"]:checked')||{}).value||'christmas';
+  const ppl=[],seen={};
+  for(const l of $('#f-people').value.split('\n').map(x=>x.trim()).filter(Boolean)){const i=l.indexOf(',');const nm=(i>-1?l.slice(0,i):l).trim(),tm=i>-1?l.slice(i+1).trim():'';if(!nm)continue;const k=nm.toLowerCase();if(seen[k])throw `Two people are called "${nm}". Add a surname or initial so nobody picks the wrong name.`;seen[k]=1;ppl.push({name:nm.slice(0,40),team:tm.slice(0,30)});}
+  if(ppl.length<3)throw 'Add at least 3 participants, one per line.';
+  if(ppl.length>150)throw 'That is a big team! Keep it to 150 people per exchange.';
+  const blocks=[];
+  for(const l of $('#f-blocks').value.split('\n').map(x=>x.trim()).filter(Boolean)){
+    const ab=l.split(/\s*(?:&|\+|,|\/)\s*/).filter(Boolean);if(ab.length!==2)throw `I couldn't read "${l}". Write each pair as Name & Name.`;
+    const [x,y]=ab.map(s=>s.toLowerCase());if(!seen[x]||!seen[y])throw `"${l}" names someone who isn't in the participant list.`;if(x===y)throw `"${l}" pairs a person with themselves.`;blocks.push([x,y]);
+  }
+  return {name,budget,date,theme:th,ppl,blocks,sameTeamBlock:$('#f-team').checked,noSwap:$('#f-swap').checked};
+}
+let busy=false;
+const A={
+  sample(){$('#f-people').value='Ananya, HR\nRohan, Sales\nPriya, Sales\nKarthik, Tech\nMeera, Tech\nArjun, Finance\nSneha, Finance\nVikram, Ops\nDivya, Ops\nFarhan, Design';$('#f-blocks').value='Meera & Arjun\nRohan & Priya';toast('Sample team loaded');},
+  canceledit(){S.editing=false;S.err='';render();},
+  edit(){S.editing=true;S.err='';render();},
+  async create(){
+    let f;try{f=parseForm();}catch(e){S.err=String(e);render();return;}
+    S.err='';const byName={};(cfg?cfg.people:[]).forEach(p=>byName[p.name.toLowerCase()]=p.id);
+    const list=f.ppl.map(p=>({id:byName[p.name.toLowerCase()]||uid(8),name:p.name,team:p.team}));
+    const idBy={};list.forEach(p=>idBy[p.name.toLowerCase()]=p.id);
+    const next=Object.assign({},cfg||{created:Date.now(),drawn:false,revealed:false,sealed:null},{name:f.name,budget:f.budget,date:f.date,theme:f.theme,sameTeamBlock:f.sameTeamBlock,noSwap:f.noSwap,people:list,blocks:f.blocks.map(([x,y])=>[idBy[x],idBy[y]])});
+    if(await write(()=>db.doc('ss/config').set(next))){S.editing=false;toast(cfg?'Saved':'Exchange created 🎉');}
+  },
+  draw(){
+    const res=runDraw(cfg);if(res.error){S.err=res.error;render();return;}S.err='';
+    const names=cfg.people.map(p=>p.name),o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="giftbox shake"><div class="lid"></div><div class="base"></div></div><div class="shuffle" id="sh"></div><div style="opacity:.85" id="shm">Shuffling fairly…</div>`;document.body.appendChild(o);
+    const iv=setInterval(()=>{o.querySelector('#sh').textContent=pick(names);},85);
+    setTimeout(async()=>{clearInterval(iv);const ok=await write(()=>db.doc('ss/config').update({sealed:seal(res.assign),drawn:true,drawnAt:Date.now()}));
+      if(!ok){o.remove();return;}
+      const b=o.querySelector('.giftbox');b.classList.remove('shake');b.classList.add('open');o.querySelector('#sh').textContent='Sealed! 🔒';o.querySelector('#shm').textContent='Nobody, not even you, can see the pairs.';
+      confetti(140);setTimeout(()=>o.remove(),1600);},2300);
+  },
+  async redraw(){if(cfg.people.some(p=>st(p.id).opened)){toast('Someone already opened their gift box');return;}if(!await ask('Undo the draw? You can edit the setup and draw again.','Undo draw'))return;await saveCfg({drawn:false,sealed:null});},
+  copyinvite(){copy(inviteText());},
+  copynudge(){const n=cfg.people.length,nj=cfg.people.filter(p=>!st(p.id).claimedBy).length,nw=cfg.people.filter(p=>!(st(p.id).wishlist||[]).length).length,nr=cfg.people.filter(p=>!['bought','wrapped'].includes(st(p.id).status)).length;
+    copy(`${T().emoji} ${cfg.name} update! ${countdown().replace(/^\S+\s/,'')}. ${nj?`${nj} of ${n} haven't picked their name yet. `:''}${nw?`${nw} wishlists are still empty, so help your ${T().santa} out! `:''}${nr?`${nr} gifts still to buy (budget ₹${cfg.budget}). `:'All gifts are ready! '}${SHARE_URL?SHARE_URL+' ':''}🎁`);},
+  async release(b){const p=P(b.dataset.id);if(!await ask(`Free the name ${p.name}? They (or whoever should have it) can pick it again. Their wishlist stays.`,'Free it'))return;await savePerson(p.id,{claimedBy:null});},
+  async startreveal(){if(!await ask('Start the reveal? Everyone watching sees the pairs one by one, and they are no longer secret.','Start the reveal'))return;
+    if(await saveCfg({revealed:true,revealOrder:shuffle(Object.keys(assign())),revealIndex:0,revealShown:false,revealDrum:false}))location.hash='#reveal';},
+  async restartrev(){await saveCfg({revealIndex:0,revealShown:false,revealDrum:false});},
+  async drum(){if(busy)return;busy=true;await saveCfg({revealDrum:true});setTimeout(async()=>{await saveCfg({revealShown:true,revealDrum:false});busy=false;},1900);},
+  async nextpair(){await saveCfg({revealIndex:(cfg.revealIndex||0)+1,revealShown:false,revealDrum:false});},
+  async wipe(){if(!await ask('Delete this exchange for everyone? Wishlists, hints and notes go too. This cannot be undone.','Delete it'))return;
+    toast('Deleting…');for(const id of Object.keys(people))await write(()=>db.doc('people/'+id).delete());for(const m of notes)await write(()=>db.doc('notes/'+m.id).delete());for(const id of Object.keys(thanks))await write(()=>db.doc('thanks/'+id).delete());
+    await write(()=>db.doc('ss/config').delete());S.editing=false;location.hash='#host';toast('Deleted');},
+  async claim(b){
+    const p=P(b.dataset.id);if(!myId){toast('Sign in to pick your name');return;}
+    if(!await ask(`Are you ${p.name}? Your name is tied to your account, so only you can open your page.`,`I'm ${p.name}`))return;
+    const ref=db.doc('people/'+p.id);
+    try{const L=await ref.acquire({holder:myId,ttlMs:5000});if(!L.acquired){toast('Someone is picking that name right now. Try again in a moment.');return;}
+      const s=await ref.get();const d=s.exists?Object.assign({},s.data()):{};
+      if(d.claimedBy&&d.claimedBy!==myId){toast('That name is already taken');return;}
+      d.claimedBy=myId;await ref.set(d);toast(`Welcome, ${p.name}! 🎉`);}
+    catch(e){if(e&&e.code==='invalid_argument'){canWrite=false;render();toast('You can only view this exchange. Ask the host for Contributor access.');}else toast('Could not pick that name. Try again.');}
+  },
+  openbox(){const me=meP(),box=$('#box');if(!me||!box||box.classList.contains('open'))return;box.classList.add('shake');
+    setTimeout(()=>{box.classList.remove('shake');box.classList.add('open');confetti(90);setTimeout(()=>{S.boxOpened[me.id]=true;render();savePerson(me.id,{opened:true});},800);},900);},
+  async ideas(){
+    const me=meP(),to=P(assign()[me.id]),ts=st(to.id),budget=Number(cfg.budget)||500;
+    S.ideasBusy=true;render();
+    try{
+      const v=await aiJSON(`Suggest 3 different gift ideas for an office Secret Santa exchange in India.\nBudget: at most ₹${budget}, so every idea must cost less than that.\nTheir wishlist: ${(ts.wishlist||[]).join('; ')||'(empty)'}\nThings they love: ${ts.likes||'(not given)'}\nPlease avoid: ${ts.avoid||'(nothing)'}\nReply with JSON only: an array of exactly 3 objects with keys "name" (short gift name), "price" (estimated price in rupees, a number within budget) and "why" (one short, warm sentence tied to what they like).`);
+      const list=(Array.isArray(v)?v:[]).filter(x=>x&&x.name).slice(0,3).map(x=>({n:String(x.name).slice(0,90),p:Math.min(budget,Math.round(Number(x.price)||budget)),why:String(x.why||'').slice(0,160)}));
+      if(!list.length)throw 0;S.ideas[me.id]=list;
+    }catch(e){S.ideas[me.id]=localIdeas(ts,budget);}
+    S.ideasBusy=false;render();
+  },
+  async status(b){const me=meP();await savePerson(me.id,{status:b.dataset.v});if(b.dataset.v!=='none')toast('Nice! The host only sees a count 🤫');},
+  async myst(){
+    const t=$('#hint').value.trim();if(!t){toast('Type a hint first');return;}
+    S.mystBusy=true;render();
+    try{const v=await aiJSON(`Rewrite this anonymous ${T().santa} hint three different ways so it is funnier and more cryptic. Never reveal or hint at who is sending it (no names, no details about the sender). Keep each under 200 characters, keep the same question or meaning, and you may add one emoji.\nHint: """${t.slice(0,280)}"""\nReply with JSON only: an array of 3 strings.`);
+      const list=(Array.isArray(v)?v:[]).map(x=>String(x).slice(0,280)).filter(Boolean).slice(0,3);if(!list.length)throw 0;S.variants=list;}
+    catch(e){S.variants=localMyst(t);}
+    S.mystBusy=false;render();
+  },
+  usevar(b){const v=S.variants[+b.dataset.i];S.variants=null;render();const h=$('#hint');if(h){h.value=v;h.focus();}},
+  async sendhint(){const me=meP(),el=$('#hint'),t=el.value.trim();if(!t){toast('Write a hint first');return;}
+    const to=assign()[me.id],id=uid(10);
+    if(await write(()=>db.doc('notes/'+id).set({giver:me.id,receiver:to,by:'giver',text:t.slice(0,280),ts:Date.now()}))){el.value='';S.variants=null;toast('Slipped under the door 💌');}},
+  async reply(){const me=meP(),el=$('#reply'),t=el.value.trim();if(!t){toast('Write a reply first');return;}
+    if(await write(()=>db.doc('notes/'+uid(10)).set({giver:giverOf(me.id),receiver:me.id,by:'receiver',text:t.slice(0,280),ts:Date.now()}))){el.value='';toast('Reply sent anonymously');}},
+  async savewish(){const me=meP();if(await savePerson(me.id,{wishlist:[0,1,2].map(i=>$('#w'+i).value.trim().slice(0,80)).filter(Boolean),likes:$('#w-likes').value.trim().slice(0,120),avoid:$('#w-avoid').value.trim().slice(0,120)}))toast('Wishlist saved 📝');},
+  async guess(){const me=meP(),g=$('#guess').value||null;if(await savePerson(me.id,{guess:g}))toast(g?'Guess locked in 🔒':'Guess cleared');},
+  async thanks(){const me=meP(),t=$('#thx').value.trim();if(!t){toast('Write a note first');return;}
+    if(await write(()=>db.doc('thanks/'+me.id).set({from:me.id,to:giverOf(me.id),text:t.slice(0,300),ts:Date.now()})))toast('Thank-you sent 💌');}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,e);}});
+
+/* ---------- festive effects ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let W=0,H=0,parts=[],bursts=[];const fx={theme:null};
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+function np(init){return {x:Math.random()*W,y:init?Math.random()*H:(theme()==='diwali'?H+10:-10),r:Math.random()*2.6+1,s:Math.random()*.8+.35,d:Math.random()*6.3,c:pick(['#ff5d8f','#ffd23f','#2ec4b6','#ffffff','#9b5de5']),rot:Math.random()*6,tw:Math.random()*6};}
+function seedFx(){parts=[];if(reduce)return;const N=Math.min(110,Math.floor(W/10));for(let i=0;i<N;i++)parts.push(np(true));}
+function confetti(n){if(reduce)return;const cols=['#e6b84a','#c8102e','#0f6b47','#ffffff','#ff5d8f','#2ec4b6','#ffb703'];for(let i=0;i<n;i++)bursts.push({x:W/2+(Math.random()-.5)*80,y:H*.35,vx:(Math.random()-.5)*13,vy:-Math.random()*11-3,c:pick(cols),life:80+Math.random()*50,rot:Math.random()*6,vr:(Math.random()-.5)*.4});}
+function frame(){
+  cx.clearRect(0,0,W,H);const t=theme();
+  for(const p of parts){p.d+=.012;
+    if(t==='diwali'){p.y-=p.s*.6;p.x+=Math.sin(p.d)*.35;p.tw+=.07;cx.globalAlpha=.45+.55*Math.abs(Math.sin(p.tw));cx.fillStyle='#ffcf5c';cx.beginPath();cx.arc(p.x,p.y,p.r*.9,0,7);cx.fill();}
+    else if(t==='birthday'){p.y+=p.s;p.x+=Math.sin(p.d)*.6;p.rot+=.03;cx.globalAlpha=.85;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-3,-5,6,10);cx.restore();}
+    else{p.y+=p.s;p.x+=Math.sin(p.d)*.5;cx.globalAlpha=.85;cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();}
+    if(p.y>H+12||p.y<-12)Object.assign(p,np(false));}
+  cx.globalAlpha=1;
+  for(const b of bursts){b.vy+=.22;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;b.life--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);cx.fillStyle=b.c;cx.fillRect(-4,-6,8,12);cx.restore();}
+  bursts=bursts.filter(b=>b.life>0&&b.y<H+20);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{rs();seedFx();});
+rs();seedFx();frame();
+$('#lights').innerHTML='<span></span>'.repeat(Math.max(10,Math.floor(innerWidth/42)));
+setInterval(()=>{if(loaded)renderHeader();},30000);
+
+/* ---------- boot: shared data ---------- */
+(async()=>{
+  const timer=setTimeout(()=>{timedOut=true;render();},10000);
+  if(!window.claude||!claude.use){noDb=true;clearTimeout(timer);render();return;}
+  [db,user,ai]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('sample')]);
+  if(!db){noDb=true;clearTimeout(timer);render();return;}
+  if(user){try{myId=await user.id();}catch(e){}try{isHost=!!(await user.canEdit());}catch(e){}try{const c=await user.can('data.write');if(c===false)canWrite=false;}catch(e){}}
+  const fail=()=>{clearTimeout(timer);loaded=true;render();};
+  db.doc('ss/config').onSnapshot(s=>{
+    const prev=cfg;cfg=s.exists?s.data():null;
+    if(!s.metadata.fromCache){clearTimeout(timer);timedOut=false;loaded=true;}else if(cfg)loaded=true;
+    if(prev&&cfg&&!prev.revealShown&&cfg.revealShown)confetti(130);
+    render();
+  },fail);
+  db.collection('people').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());people=o;render();},()=>{});
+  db.collection('notes').onSnapshot(q=>{notes=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.ts||0)-(b.ts||0));render();},()=>{});
+  db.collection('thanks').onSnapshot(q=>{const o={};q.docs.forEach(d=>o[d.id]=d.data());thanks=o;render();},()=>{});
+})();
+}
+</script>
+</body>
+</html>
