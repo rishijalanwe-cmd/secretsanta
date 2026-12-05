@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secret Santa Studio</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/mountains-of-christmas@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@5/600.css">
+<style>
+:root{--bg1:#7a0f1f;--bg2:#0b3d2b;--accent:#c8102e;--accent2:#0f6b47;--gold:#e6b84a;--card:#fff8ec;--ink:#2b1a12;--muted:#7a6a5a;--line:#e8d9bf;--display:'Mountains of Christmas','Fredoka',cursive}
+body.t-diwali{--bg1:#4a0d6e;--bg2:#12051f;--accent:#d9480f;--accent2:#7b2cbf;--gold:#ffb703;--card:#fff6e6;--display:'Fredoka',system-ui,sans-serif}
+body.t-birthday{--bg1:#ff5d8f;--bg2:#1f7a70;--accent:#e63973;--accent2:#1d7f74;--gold:#ffd23f;--card:#fffaf3;--display:'Fredoka',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 20% 0%,var(--bg1),var(--bg2) 75%);background-attachment:fixed;min-height:100vh;transition:background .6s}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.lights{position:fixed;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-around;z-index:2;pointer-events:none;border-top:2px solid rgba(0,0,0,.45)}
+.lights span{width:11px;height:16px;border-radius:50% 50% 45% 45%;margin-top:4px;animation:tw 1.4s infinite alternate;box-shadow:0 0 12px currentColor}
+.lights span:nth-child(4n+1){background:#ff4d4d;color:#ff4d4d}
+.lights span:nth-child(4n+2){background:#ffd23f;color:#ffd23f;animation-delay:.35s}
+.lights span:nth-child(4n+3){background:#3ddc84;color:#3ddc84;animation-delay:.7s}
+.lights span:nth-child(4n){background:#5ec8ff;color:#5ec8ff;animation-delay:1.05s}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+header{position:relative;z-index:3;text-align:center;padding:40px 16px 6px;color:#fff}
+h1{font-family:var(--display);font-weight:700;font-size:2.5rem;line-height:1.1;margin:0;color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+body.t-diwali h1,body.t-birthday h1{font-weight:600}
+.sub{opacity:.85;margin-top:4px}
+.count{display:inline-block;margin-top:10px;background:rgba(0,0,0,.28);padding:7px 16px;border-radius:999px;font-size:.95rem}
+.themes{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.themes button{border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.themes button.on{background:var(--gold);color:#2b1a00;border-color:var(--gold)}
+main{position:relative;z-index:3;max-width:560px;margin:0 auto;padding:6px 14px 30px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 12px 30px rgba(0,0,0,.28);animation:rise .4s ease-out}
+@keyframes rise{from{transform:translateY(10px);opacity:0}}
+.card h2{font-family:var(--display);font-weight:700;color:var(--accent);margin:0 0 8px;font-size:1.65rem;line-height:1.15}
+body.t-diwali .card h2,body.t-birthday .card h2{font-weight:600}
+.card h3{margin:16px 0 6px;font-size:1.05rem}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:.95rem}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400}
+label.check input{width:22px;height:22px;flex:none;accent-color:var(--accent2)}
+input,textarea,select{width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);font:inherit;background:#fff;color:var(--ink)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:12px 18px;font:600 1rem 'Fredoka',system-ui,sans-serif;cursor:pointer;background:var(--accent);color:#fff;min-height:48px;text-decoration:none;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.big{width:100%;font-size:1.15rem;padding:16px}
+.btn.alt{background:var(--accent2)}
+.btn.gold{background:var(--gold);color:#3a2500}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid currentColor}
+.btn.sm{padding:8px 12px;min-height:38px;font-size:.88rem;border-radius:10px}
+.btn.on{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>.grow{flex:1;min-width:130px}
+.muted{color:var(--muted);font-size:.9rem}
+.chip{display:inline-block;padding:4px 11px;border-radius:999px;background:#f1e4cc;font-size:.82rem;margin:3px 2px}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.person:last-child{border-bottom:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.stat{background:#fff;border-radius:14px;padding:10px;text-align:center;font-size:.85rem}
+.stat b{display:block;font-size:1.6rem;color:var(--accent2)}
+.bar{height:6px;background:#eee;border-radius:9px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.note{background:#fffbe0;border-left:5px solid var(--gold);padding:10px 12px;margin:10px 0;border-radius:4px 14px 14px 4px;transform:rotate(-.7deg);animation:slip .55s ease-out;box-shadow:0 4px 10px rgba(0,0,0,.1);word-wrap:break-word}
+.note.mine{background:#eaf6ef;border-color:var(--accent2);transform:rotate(.7deg);margin-left:24px}
+.note small{display:block;color:var(--muted);font-size:.75rem;margin-bottom:3px}
+.note .new{background:var(--accent);color:#fff;border-radius:6px;padding:0 6px;font-size:.7rem;margin-left:6px}
+@keyframes slip{from{transform:translate(-30px,-10px) rotate(-6deg);opacity:0}}
+.empty{text-align:center;color:var(--muted);padding:10px;font-size:.92rem}
+.giftbox{position:relative;width:170px;height:160px;margin:44px auto 8px;cursor:pointer}
+.giftbox .base{position:absolute;bottom:0;left:10px;width:150px;height:105px;background:var(--accent);border-radius:8px;box-shadow:inset 0 -10px 0 rgba(0,0,0,.15)}
+.giftbox .base::before{content:'';position:absolute;left:65px;top:0;width:20px;height:100%;background:var(--gold)}
+.giftbox .lid{position:absolute;top:32px;left:0;width:170px;height:34px;background:var(--accent);filter:brightness(1.15);border-radius:8px;transition:transform .9s cubic-bezier(.5,-.6,.4,1.6);z-index:2}
+.giftbox .lid::before{content:'';position:absolute;left:75px;top:0;width:20px;height:100%;background:var(--gold)}
+.giftbox .lid::after{content:'🎀';position:absolute;top:-36px;left:63px;font-size:42px}
+.giftbox.open .lid{transform:translate(70px,-30px) rotate(32deg)}
+.giftbox.shake{animation:shake .22s infinite}
+@keyframes shake{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+.tap{text-align:center;font-weight:600;color:var(--accent2);animation:tw 1s infinite alternate}
+.big-name{font-family:var(--display);font-weight:700;font-size:2.7rem;line-height:1.1;color:var(--accent);text-align:center;animation:pop .7s cubic-bezier(.3,1.6,.5,1);margin:6px 0}
+body.t-diwali .big-name,body.t-birthday .big-name{font-weight:600}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.center{text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(10,5,5,.85);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:20px}
+.shuffle{font-family:var(--display);font-weight:700;font-size:2.3rem;color:var(--gold);min-height:3.2rem;margin-top:8px}
+.idea{background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0;border:2px dashed var(--gold);animation:rise .4s ease-out}
+.idea b{display:block}
+.variants button{display:block;width:100%;text-align:left;margin:6px 0;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+.variants button:hover{border-color:var(--gold)}
+.err{background:#ffe8e8;color:#8a1020;border-radius:12px;padding:10px 12px;margin-top:12px;font-size:.92rem}
+.wish li{margin:4px 0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:#1d1d1d;color:#fff;padding:11px 18px;border-radius:999px;z-index:40;opacity:0;transition:.3s;max-width:90vw;text-align:center;font-size:.95rem}
+#toast.show{opacity:1;transform:translateX(-50%)}
+footer{position:relative;z-index:3;text-align:center;padding:0 14px 30px;color:rgba(255,255,255,.8);font-size:.85rem}
+footer a{color:var(--gold)}
+.dot{display:inline-block;width:9px;height:9px;background:var(--gold);border-radius:50%;margin-left:6px;animation:tw .8s infinite alternate}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="t-christmas">
+<canvas id="fx"></canvas>
+<div class="lights" id="lights"></div>
+<header id="hdr"></header>
+<main id="app"></main>
+<footer id="ftr"></footer>
+<div id="toast"></div>
+
+<script>
+/* ---------- state ---------- */
+const KEY='secretSantaStudio.v1';
+let state={theme:'christmas',event:null};
+const session={host:false,unlocked:{},boxOpened:{},ideas:{},variants:{},revShown:-1,err:''};
+function load(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&typeof d==='object')state=Object.assign(state,d);}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+const THEMES={
+  christmas:{label:'Christmas',title:'Secret Santa Studio',santa:'Secret Santa',emoji:'🎅',day:'gift day',helpers:'elves'},
+  diwali:{label:'Diwali',title:'Diwali Gifting Studio',santa:'Secret Gifter',emoji:'🪔',day:'Diwali gifting day',helpers:'diyas'},
+  birthday:{label:'Birthday',title:'Birthday Surprise Studio',santa:'Secret Gifter',emoji:'🎂',day:'surprise day',helpers:'party planners'}
+};
+const T=()=>THEMES[state.theme]||THEMES.christmas;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function uid(n){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const r=new Uint32Array(n);(window.crypto||{}).getRandomValues?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.random()*1e9);for(let i=0;i<n;i++)s+=c[r[i]%c.length];return s;}
+function hashPin(pin,salt){let h=5381;const s=salt+'|'+pin+'|santa';for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0;}let h2=7;for(let i=s.length-1;i>=0;i--){h2=(h2*31+s.charCodeAt(i))>>>0;}return h.toString(16)+h2.toString(16);}
+function fmtDate(d){if(!d)return '';try{return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});}catch(e){return d;}}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2600);}
+function copy(text){
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copied ✨');}catch(e){prompt('Copy this:',text);}ta.remove();};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>toast('Copied ✨'),fb);}else fb();
+}
+const person=(ev,id)=>ev.people.find(p=>p.id===id);
+const nameOf=(ev,id)=>{const p=person(ev,id);return p?p.name:'?';};
+function seal(obj){return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).split('').reverse().join('');}
+function unseal(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.split('').reverse().join('')))));}catch(e){return {};}}
+const getAssign=ev=>ev.sealed?unseal(ev.sealed):{};
+const giverOf=(ev,id)=>{const a=getAssign(ev);return Object.keys(a).find(g=>a[g]===id);};
+const linkFor=p=>location.href.split('#')[0]+'#/p/'+p.token;
+function countdownText(){
+  const ev=state.event;if(!ev||!ev.date)return '';
+  const ms=new Date(ev.date+'T00:00:00')-Date.now();
+  if(ms>0){const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return `⏳ ${d} day${d===1?'':'s'}, ${h} hr${h===1?'':'s'} to ${T().day}`;}
+  if(ms>-864e5)return `🎁 It's ${T().day}!`;
+  return `✨ ${T().day} has been and gone`;
+}
+
+/* ---------- gift ideas ---------- */
+const CATALOG=[
+ {cat:'coffee',k:['coffee','cafe','espresso','latte','cappuccino'],items:[['Single-origin coffee beans with a hand grinder',950],['Pour-over coffee kit',700],['Cold brew bottle with a filter',450],['Coffee sampler pack',350]]},
+ {cat:'chai and tea',k:['tea','chai','green tea','matcha'],items:[['Masala chai and Assam tea sampler',400],['Hand-painted kulhad chai set',350],['Glass tea-infuser bottle',300],['Loose-leaf tea in a gift tin',250]]},
+ {cat:'reading',k:['book','read','novel','kindle','poetry'],items:[['Bestselling paperback in their favourite genre',400],['Leather bookmark with a clip-on book light',300],['E-book store gift card',500],['Bookish scented candle',350]]},
+ {cat:'plants',k:['plant','garden','green','succulent','flower'],items:[['Money plant in a ceramic pot',350],['Succulent trio',300],['Self-watering planter',450],['Kitchen herb grow kit',400]]},
+ {cat:'tech',k:['tech','gadget','phone','laptop','headphone','earphone','earbuds','speaker','keyboard'],items:[['Wireless earbuds (budget pick)',1200],['Phone stand with a cable organiser',300],['Mini Bluetooth speaker',900],['Padded laptop sleeve',600]]},
+ {cat:'music',k:['music','song','guitar','vinyl','playlist','concert'],items:[['Music streaming gift card',400],['Guitar pick set with a keychain case',250],['Retro cassette-style Bluetooth speaker',900],['Framed lyric print of their favourite song',450]]},
+ {cat:'fitness',k:['gym','fitness','yoga','run','running','sport','cricket','football','badminton','cycling'],items:[['Yoga strap and block set',450],['Insulated sports bottle',500],['Resistance bands set',400],['Sweat-wicking sports towel',300]]},
+ {cat:'art and craft',k:['art','draw','drawing','paint','sketch','craft','doodle'],items:[['Watercolour starter set',500],['Sketchbook with fineliner pens',350],['DIY embroidery kit',400],['Mandala colouring book with pencils',300]]},
+ {cat:'food',k:['chocolate','snack','sweet','food','cook','cooking','bake','baking','spice','foodie'],items:[['Artisanal chocolate box',450],['Regional spice-blend gift set',400],['Gourmet snack hamper',600],['Baking tools set',500]]},
+ {cat:'games',k:['game','games','puzzle','board','cards','chess','gaming'],items:[['Party card game',500],['1000-piece jigsaw puzzle',450],['Brain-teaser puzzle set',300],['Magnetic travel chess',350]]},
+ {cat:'stationery',k:['stationery','journal','notebook','pen','pens','planner','desk','diary','work'],items:[['2027 desk planner',350],['Premium journal with gel pens',400],['Wooden desk organiser',450],['Sticky-note and washi-tape kit',250]]},
+ {cat:'travel',k:['travel','trip','bag','backpack','trek','hiking'],items:[['Travel pouch organiser set',450],['Neck pillow with an eye mask',400],['Luggage tag and passport cover set',350]]},
+ {cat:'cosy wear',k:['cozy','cosy','socks','scarf','winter','hoodie','fashion','clothes'],items:[['Pack of fun printed socks',300],['Soft woollen scarf',500],['Cosy throw blanket',800]]},
+ {cat:'home',k:['candle','home','decor','lamp','mug','cushion'],items:[['Scented soy candle',350],['Fairy-light jar',300],['Personalised name mug',300],['Photo frame with a team picture',400]]},
+ {cat:'skincare',k:['skincare','skin','beauty','makeup','perfume','fragrance','selfcare','self-care'],items:[['Natural lip balm and hand cream set',400],['Bath salts and body scrub kit',450],['Mini perfume discovery set',600]]},
+ {cat:'pets',k:['dog','cat','pet','puppy','kitten'],items:[['Treats and toy box for their pet',400],['Personalised pet ID tag',300],['Pet-themed mug',300]]}
+];
+const GENERIC=[['Personalised name mug',300],['Artisanal chocolate box',450],['Money plant in a ceramic pot',350],['Pack of fun printed socks',300],['Premium journal with gel pens',400],['Scented soy candle',350],['Fairy-light jar',300]];
+function giftIdeas(to,budget){
+  const text=((to.wishlist||[]).join(' ')+' '+(to.likes||'')).toLowerCase();
+  const avoidWords=(to.avoid||'').toLowerCase().split(/[^a-z]+/).filter(w=>w.length>3);
+  const bad=n=>avoidWords.some(w=>n.toLowerCase().includes(w));
+  const groups=CATALOG.filter(c=>c.k.some(k=>text.includes(k))).map(c=>shuffle(c.items.filter(i=>i[1]<=budget&&!bad(i[0])).map(i=>({n:i[0],p:i[1],why:`They seem to love ${c.cat}`}))));
+  shuffle(groups);const out=[];const seen=new Set();
+  for(let r=0;r<4&&out.length<3;r++)for(const g of groups){if(out.length>=3)break;const it=g[r];if(it&&!seen.has(it.n)){out.push(it);seen.add(it.n);}}
+  for(const i of shuffle(GENERIC.slice())){if(out.length>=3)break;if(i[1]<=budget&&!seen.has(i[0])&&!bad(i[0])){out.push({n:i[0],p:i[1],why:'A safe crowd-pleaser'});seen.add(i[0]);}}
+  if(!out.length)out.push({n:'A handwritten card with their favourite snack',p:Math.min(budget,150),why:'Small budget, big smile'});
+  return out;
+}
+
+/* ---------- hint rewriter ---------- */
+function mysterious(t){
+  t=t.trim().replace(/\s+/g,' ');if(!t)return [];
+  const q=/\?\s*$/.test(t);let core=t.replace(/[?.!]+\s*$/,'');core=core.charAt(0).toLowerCase()+core.slice(1);
+  const end=q?'?':'.';
+  return shuffle([
+    `🕵️ Case file #${100+Math.floor(Math.random()*900)}: the ${T().helpers} need to know… ${core}${end}`,
+    `A little bird is asking for a friend: ${core}${q?'?':'…'} 🐦`,
+    `🔮 My crystal ball is cloudy. Help it out: ${core}${end}`,
+    `Rumour from the pantry: ${core}${end} I neither confirm nor deny anything 🤐`,
+    `📜 Riddle me this, dear giftee: ${core}${end}`,
+    `Someone who is definitely NOT sitting near you wonders: ${core}${q?'?':'…'} 👀`,
+    `Psst. Asking purely for science: ${core}${end} 🧪`,
+    `The gift-wrapping committee has one question: ${core}${end} 🎀`
+  ]).slice(0,3);
+}
+
+/* ---------- draw ---------- */
+function runDraw(ev){
+  const ids=ev.people.map(p=>p.id),n=ids.length;
+  if(n<3)return {error:'You need at least 3 people for a fair, secret draw.'};
+  const team=id=>(person(ev,id).team||'').toLowerCase();
+  const blocked=(a,b)=>ev.blocks.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+  const ok=(g,r)=>g!==r&&!blocked(g,r)&&!(ev.sameTeamBlock&&team(g)&&team(g)===team(r));
+  for(const g of ids){if(!ids.some(r=>ok(g,r)))return {error:`${nameOf(ev,g)} isn't allowed to gift anyone with the current rules (blocked from everyone, or everyone is on their team). Remove a blocked pair or switch off the same-team rule.`};}
+  for(const r of ids){if(!ids.some(g=>ok(g,r)))return {error:`Nobody is allowed to gift ${nameOf(ev,r)} with the current rules. Remove a blocked pair or switch off the same-team rule.`};}
+  if(ev.sameTeamBlock){const counts={};ids.forEach(i=>{const t=team(i);if(t)counts[t]=(counts[t]||0)+1;});for(const t in counts){if(counts[t]>n-counts[t])return {error:`The "${t}" team has ${counts[t]} of the ${n} people, so there aren't enough people outside it to gift them. Switch off the same-team rule or add more people.`};}}
+  for(let attempt=0;attempt<40;attempt++){
+    const a={},used=new Set();let steps=0;
+    const order=shuffle(ids.slice()).sort((x,y)=>ids.filter(r=>ok(x,r)).length-ids.filter(r=>ok(y,r)).length);
+    const dfs=i=>{
+      if(i===order.length)return true;
+      const g=order[i];
+      for(const r of shuffle(ids.filter(r=>!used.has(r)&&ok(g,r)&&!(ev.noSwap&&a[r]===g)))){
+        a[g]=r;used.add(r);if(dfs(i+1))return true;delete a[g];used.delete(r);
+        if(++steps>40000)return false;
+      }
+      return false;
+    };
+    if(dfs(0))return {assign:a};
+  }
+  return {error:`The rules are too tight for a valid draw right now${ev.noSwap?'. Try switching off "no two-way swaps"':''}${ev.sameTeamBlock?', relaxing the same-team rule':''}${ev.blocks.length?' or removing a blocked pair':''}.`};
+}
+
+/* ---------- views ---------- */
+function renderHeader(){
+  const ev=state.event,cd=countdownText();
+  $('#hdr').innerHTML=`<h1>${T().emoji} ${esc(ev?ev.name:T().title)}</h1>${ev?`<div class="sub">${esc(T().title)}</div>`:''}${cd?`<div class="count">${cd}</div>`:''}
+  <div class="themes">${Object.entries(THEMES).map(([k,v])=>`<button data-act="theme" data-v="${k}" class="${state.theme===k?'on':''}">${v.emoji} ${v.label}</button>`).join('')}</div>`;
+  $('#ftr').innerHTML=ev?`<a href="#/">Host dashboard</a>${ev.revealed?` · <a href="#/wall">Thank-you wall</a>`:''}`:'';
+}
+
+function viewCreate(){
+  const ev=state.event;
+  const ppl=ev?ev.people.map(p=>p.team?`${p.name}, ${p.team}`:p.name).join('\n'):'';
+  const blk=ev?ev.blocks.map(([a,b])=>`${nameOf(ev,a)} & ${nameOf(ev,b)}`).join('\n'):'';
+  return `<div class="card"><h2>${ev?'Edit your event':'Start a gift exchange'}</h2>
+  <p class="muted">A fair draw, a private page for everyone and a little mystery. Nobody, not even you as host, sees who drew whom until reveal day.</p>
+  <label>Event name</label><input id="f-name" maxlength="60" value="${esc(ev?ev.name:'Team Secret Santa 2026')}">
+  <div class="row"><div class="grow"><label>Budget (₹)</label><input id="f-budget" type="number" min="50" step="50" value="${ev?ev.budget:500}"></div><div class="grow"><label>${esc(T().day[0].toUpperCase()+T().day.slice(1))}</label><input id="f-date" type="date" value="${ev?ev.date:'2026-12-24'}"></div></div>
+  <label>Participants <span class="muted">(one per line; add “, Team” to group people)</span></label>
+  <textarea id="f-people" rows="8" placeholder="Ananya, HR&#10;Rohan, Sales&#10;Priya, Sales">${esc(ppl)}</textarea>
+  <label>Pairs who must not draw each other <span class="muted">(one per line: Name &amp; Name)</span></label>
+  <textarea id="f-blocks" rows="3" placeholder="Meera &amp; Arjun">${esc(blk)}</textarea>
+  <label class="check"><input type="checkbox" id="f-team" ${ev&&ev.sameTeamBlock?'checked':''}> Nobody draws someone from their own team</label>
+  <label class="check"><input type="checkbox" id="f-swap" ${!ev||ev.noSwap?'checked':''}> No two-way swaps (if A gifts B, B won't gift A)</label>
+  ${ev?'':`<label>Your host PIN <span class="muted">(4–6 digits; locks this dashboard)</span></label><input id="f-pin" type="password" inputmode="numeric" maxlength="6" placeholder="e.g. 2412">`}
+  ${session.err?`<div class="err">${esc(session.err)}</div>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn ghost sm" data-act="sample">Load a sample team</button>${ev?`<button class="btn ghost sm" data-act="canceledit">Cancel</button>`:''}</div>
+  <button class="btn big" style="margin-top:12px" data-act="create">${ev?'Save changes':`Create event ${T().emoji}`}</button></div>`;
+}
+
+function viewHostGate(){
+  return `<div class="card"><h2>Host dashboard</h2><p class="muted">Enter your host PIN to continue.</p>
+  <input id="h-pin" type="password" inputmode="numeric" maxlength="6" data-enter="hostin" autofocus>
+  <button class="btn big" style="margin-top:12px" data-act="hostin">Unlock</button>
+  <p class="muted" style="margin-top:14px">Here to see your match? Open the private link your host sent you.</p>
+  <button class="btn ghost sm" data-act="wipe">Forgot the PIN? Start over</button></div>`;
+}
+
+const statusLabel=s=>s==='wrapped'?'🎁 wrapped':s==='bought'?'🛍️ bought':'⏳ gift not yet';
+function invite(p){const ev=state.event;return `${T().emoji} Hi ${p.name}! You're in "${ev.name}". Open your private page to see who you're gifting (budget ₹${ev.budget}, ${T().day}: ${fmtDate(ev.date)}). Set a PIN the first time so it stays yours: ${linkFor(p)}  Keep it secret! 🤫`;}
+
+function viewHost(){
+  const ev=state.event,n=ev.people.length;
+  let h=`<div class="card"><h2>${esc(ev.name)}</h2><div>
+   <span class="chip">💰 ₹${ev.budget}</span><span class="chip">📅 ${fmtDate(ev.date)}</span><span class="chip">👥 ${n} people</span>
+   ${ev.sameTeamBlock?'<span class="chip">🚫 No same-team</span>':''}${ev.noSwap?'<span class="chip">🔁 No swaps</span>':''}${ev.blocks.length?`<span class="chip">🙅 ${ev.blocks.length} kept apart</span>`:''}</div></div>`;
+  if(!ev.drawn){
+    h+=`<div class="card"><h2>Ready to draw?</h2>
+    <div>${ev.people.map(p=>`<span class="chip">${esc(p.name)}${p.team?` · ${esc(p.team)}`:''}</span>`).join('')}</div>
+    ${ev.blocks.length?`<p class="muted" style="margin-top:10px">Kept apart: ${ev.blocks.map(([a,b])=>`${esc(nameOf(ev,a))} &amp; ${esc(nameOf(ev,b))}`).join(' · ')}</p>`:''}
+    ${session.err?`<div class="err">${esc(session.err)}</div>`:''}
+    <button class="btn big" data-act="draw" style="margin-top:14px">Run the draw 🎲</button>
+    <div style="margin-top:10px"><button class="btn ghost sm" data-act="edit">Edit setup</button></div></div>`;
+  }else{
+    const opened=ev.people.filter(p=>p.opened).length,wish=ev.people.filter(p=>p.wishlist.length).length,ready=ev.people.filter(p=>p.status&&p.status!=='none').length,hints=ev.messages.length;
+    const st=(v,l)=>`<div class="stat"><b>${v}${l!=='hints sent'?`<span style="font-size:1rem;color:var(--muted)">/${n}</span>`:''}</b>${l}${l!=='hints sent'?`<div class="bar"><i style="width:${Math.round(v/n*100)}%"></i></div>`:''}</div>`;
+    h+=`<div class="card"><h2>The pairs are sealed 🔒</h2><p class="muted">This dashboard never shows who drew whom, only how the exchange is going.</p>
+    <div class="stats">${st(opened,'links opened')}${st(wish,'wishlists filled')}${st(ready,'gifts ready')}${st(hints,'hints sent')}</div></div>`;
+    h+=`<div class="card"><h2>Private links</h2><p class="muted">Send each person their own link. The first time they open it, they set a PIN so only they can get back in.</p>
+    ${ev.people.map(p=>`<div class="person"><div><b>${esc(p.name)}</b><div class="muted">${p.opened?'✅ opened':'✉️ not opened'} · ${p.wishlist.length?'📝 wishlist':'no wishlist'} · ${statusLabel(p.status)}</div></div>
+     <div class="row"><button class="btn sm alt" data-act="copylink" data-id="${p.id}">Copy link</button><button class="btn sm gold" data-act="copyinvite" data-id="${p.id}">Copy invite</button><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(invite(p))}">WhatsApp</a>${p.pinHash?`<button class="btn sm ghost" data-act="resetpin" data-id="${p.id}">Reset PIN</button>`:''}</div></div>`).join('')}
+    <p class="muted" style="margin-top:10px">💡 Links open this event in the browser it was created in. To run it on everyone's own phone, the app needs to be hosted online.</p></div>`;
+    h+=`<div class="card"><h2>Nudge the group</h2><p class="muted">One friendly message for the whole group, without naming anyone's pair.</p><button class="btn alt" data-act="copynudge">Copy group nudge</button></div>`;
+    if(!ev.revealed){
+      h+=`<div class="card"><h2>Reveal day 🥁</h2><p class="muted">Unseals the draw and shows each pair one at a time with a drumroll. Best on ${T().day}, on the big screen. Once started, the pairs are no longer secret.</p><button class="btn big gold" data-act="startreveal">Start the reveal</button></div>`;
+      if(!opened)h+=`<div class="card"><h2>Redo the draw?</h2><p class="muted">Allowed only while nobody has opened their link.</p><button class="btn ghost sm" data-act="redraw">Undo draw and edit</button></div>`;
+    }else{
+      h+=`<div class="card"><h2>It's revealed 🎉</h2><div class="row"><a class="btn gold" href="#/reveal">Replay the reveal</a><a class="btn alt" href="#/wall">Thank-you wall (${ev.thanks.length})</a></div></div>`;
+    }
+  }
+  h+=`<div class="card"><h2>Backup &amp; tools</h2><p class="muted">Everything is saved in this browser. Download a backup to keep it safe or move it to another computer.</p>
+  <div class="row"><button class="btn sm alt" data-act="export">Download backup</button><label class="btn sm gold" style="margin:0">Restore backup<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn sm ghost" data-act="lock">Lock dashboard</button><button class="btn sm ghost" data-act="wipe">Delete event</button></div></div>`;
+  return h;
+}
+
+function viewPerson(tok){
+  const ev=state.event;const me=ev&&ev.people.find(p=>p.token===tok);
+  if(!ev||!me||!ev.drawn)return `<div class="card center"><h2>Hmm, no gift here</h2><p class="muted">This private link doesn't match an event in this browser yet. Check with your host.</p></div>`;
+  if(!session.unlocked[me.id]){
+    if(!me.pinHash)return `<div class="card center"><h2>Hi ${esc(me.name)} 👋</h2><p>This is your private page. Set a PIN so only you can open it, not even the host.</p>
+     <label>Choose a 4–6 digit PIN</label><input id="p-pin" type="password" inputmode="numeric" maxlength="6">
+     <label>Type it again</label><input id="p-pin2" type="password" inputmode="numeric" maxlength="6" data-enter="claim">
+     <button class="btn big" style="margin-top:14px" data-act="claim" data-tok="${tok}">Open my page 🔐</button>
+     <p class="muted" style="margin-top:12px">Not ${esc(me.name)}? Close this page. Peeking spoils the magic.</p></div>`;
+    return `<div class="card center"><h2>Welcome back, ${esc(me.name)}</h2><p class="muted">Enter your PIN.</p><input id="p-pin" type="password" inputmode="numeric" maxlength="6" data-enter="punlock" autofocus>
+     <button class="btn big" style="margin-top:12px" data-act="punlock" data-tok="${tok}">Unlock</button><p class="muted" style="margin-top:12px">Forgot it? Ask your host to reset your PIN.</p></div>`;
+  }
+  const a=getAssign(ev),to=person(ev,a[me.id]),fromId=giverOf(ev,me.id),from=person(ev,fromId);
+  if(!to)return `<div class="card"><h2>Something went wrong</h2><p class="muted">Ask your host to check the draw.</p></div>`;
+  if(!session.boxOpened[me.id]){
+    return `<div class="card center"><h2>${esc(me.name)}, your gift awaits</h2><p class="muted">Tap the box to see who you're gifting.</p>
+    <div class="giftbox" id="box" data-act="openbox" data-id="${me.id}"><div class="lid"></div><div class="base"></div></div><div class="tap">Tap to open ✨</div></div>`;
+  }
+  const seen=me.seen||{give:0,recv:0};
+  const giveMsgs=ev.messages.filter(m=>m.giver===me.id),recvMsgs=ev.messages.filter(m=>m.receiver===me.id);
+  const S=T().santa;
+  let h=`<div class="card center"><div class="muted">You are gifting</div><div class="big-name">${esc(to.name)}</div>
+   <div><span class="chip">💰 up to ₹${ev.budget}</span><span class="chip">📅 ${fmtDate(ev.date)}</span>${to.team?`<span class="chip">🏷️ ${esc(to.team)}</span>`:''}</div>
+   <div class="muted" style="margin-top:8px">🤫 This page is only for you.</div></div>`;
+  h+=`<div class="card"><h2>${esc(to.name)}'s wishlist</h2>${to.wishlist.length?`<ol class="wish">${to.wishlist.map(w=>`<li>${esc(w)}</li>`).join('')}</ol>`:`<div class="empty">No wishlist yet. Send a sneaky hint below to find out more!</div>`}
+   ${to.likes?`<p><b>Loves:</b> ${esc(to.likes)}</p>`:''}${to.avoid?`<p><b>Please no:</b> ${esc(to.avoid)}</p>`:''}
+   <button class="btn alt" data-act="ideas" data-id="${me.id}">💡 Gift ideas within ₹${ev.budget}</button>
+   ${(session.ideas[me.id]||[]).map(i=>`<div class="idea"><b>${esc(i.n)}</b><span class="muted">~₹${i.p} · ${esc(i.why)}</span></div>`).join('')}
+   <h3>Your gift status</h3><div class="row">${['none','bought','wrapped'].map(s=>`<button class="btn sm ${s==='none'?'ghost':s==='bought'?'alt':'gold'} ${ (me.status||'none')===s?'on':''}" data-act="status" data-id="${me.id}" data-v="${s}">${s==='none'?'Not yet':s==='bought'?'🛍️ Bought':'🎁 Wrapped'}</button>`).join('')}</div></div>`;
+  h+=`<div class="card"><h2>Slip ${esc(to.name)} a note</h2><p class="muted">Anonymous hints and questions. They'll see “Your ${S} says…”.</p>
+   ${giveMsgs.length?giveMsgs.map(m=>m.by==='giver'?`<div class="note mine"><small>You (anonymously)</small>${esc(m.text)}</div>`:`<div class="note"><small>${esc(to.name)} replied${m.ts>seen.give?'<span class="new">new</span>':''}</small>${esc(m.text)}</div>`).join(''):`<div class="empty">No notes yet. Ask something sneaky!</div>`}
+   <textarea id="hint" rows="2" maxlength="280" placeholder="Is your favourite snack sweet or spicy?">${esc(session.draft||'')}</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn gold sm" data-act="myst">✨ Make it mysterious</button><button class="btn sm" data-act="sendhint" data-id="${me.id}">Slip it under the door</button></div>
+   ${session.variants[me.id]?`<div class="variants" style="margin-top:8px"><div class="muted">Pick one:</div>${session.variants[me.id].map((v,i)=>`<button data-act="usevar" data-id="${me.id}" data-i="${i}">${esc(v)}</button>`).join('')}</div>`:''}</div>`;
+  h+=`<div class="card"><h2>Notes from your ${esc(S)}</h2>
+   ${recvMsgs.length?recvMsgs.map(m=>m.by==='giver'?`<div class="note"><small>Your ${esc(S)} says…${m.ts>seen.recv?'<span class="new">new</span>':''}</small>${esc(m.text)}</div>`:`<div class="note mine"><small>You replied</small>${esc(m.text)}</div>`).join(''):`<div class="empty">Nothing under the door yet 👀</div>`}
+   ${recvMsgs.length?`<textarea id="reply" rows="2" maxlength="280" placeholder="Maybe… 😏"></textarea><button class="btn sm alt" style="margin-top:8px" data-act="reply" data-id="${me.id}">Reply anonymously</button>`:''}</div>`;
+  h+=`<div class="card"><h2>Your wishlist</h2><p class="muted">Up to three things. Your ${esc(S)} sees this.</p>
+   ${[0,1,2].map(i=>`<input id="w${i}" maxlength="80" style="margin-top:6px" placeholder="${['A good book','Fancy chocolate','A desk plant'][i]}" value="${esc(me.wishlist[i]||'')}">`).join('')}
+   <label>Things you love</label><input id="w-likes" maxlength="120" placeholder="chai, cricket, sketching" value="${esc(me.likes||'')}">
+   <label>Please no…</label><input id="w-avoid" maxlength="120" placeholder="candles, mugs" value="${esc(me.avoid||'')}">
+   <button class="btn alt" style="margin-top:12px" data-act="savewish" data-id="${me.id}">Save my wishlist</button></div>`;
+  if(!ev.revealed){
+    h+=`<div class="card"><h2>Who's your ${esc(S)}?</h2><p class="muted">Lock in a guess. We'll show it on reveal day.</p>
+     <select id="guess"><option value="">I have no idea…</option>${ev.people.filter(p=>p.id!==me.id).map(p=>`<option value="${p.id}" ${me.guess===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+     <button class="btn gold sm" style="margin-top:8px" data-act="guess" data-id="${me.id}">Lock in my guess</button></div>`;
+  }else{
+    const mine=ev.thanks.find(t=>t.from===me.id),got=ev.thanks.filter(t=>t.to===me.id);
+    h+=`<div class="card center"><div class="muted">Your ${esc(S)} was</div><div class="big-name">${esc(from?from.name:'?')}</div>
+     <div class="muted">${me.guess?(me.guess===fromId?'🎯 You guessed right!':`You guessed ${esc(nameOf(ev,me.guess))}. So close!`):'You never guessed. Mysterious!'}</div></div>
+     <div class="card"><h2>Say thank you</h2><textarea id="thx" rows="3" maxlength="300" placeholder="Thank you for…">${esc(mine?mine.text:'')}</textarea>
+     <button class="btn" style="margin-top:8px" data-act="thanks" data-id="${me.id}">${mine?'Update my note':`Send to ${esc(from?from.name:'')}`}</button>
+     ${got.map(t=>`<div class="note"><small>From ${esc(nameOf(ev,t.from))}</small>${esc(t.text)}</div>`).join('')}
+     <p class="muted"><a href="#/wall">See the thank-you wall →</a></p></div>`;
+  }
+  h+=`<div class="center"><button class="btn ghost sm" style="background:var(--card)" data-act="plock" data-id="${me.id}">🔒 Lock my page</button></div>`;
+  me.seen={give:Date.now(),recv:Date.now()};save();
+  return h;
+}
+
+function viewReveal(){
+  const ev=state.event;
+  if(!ev||!ev.revealed)return `<div class="card center"><h2>Not yet!</h2><p class="muted">The host starts the reveal from the dashboard.</p></div>`;
+  if(!session.host)return viewHostGate();
+  const a=getAssign(ev),order=ev.revealOrder||[],i=ev.revealIndex||0;
+  if(i>=order.length){confetti(160);return `<div class="card center"><h2>That's everyone! 🎉</h2><p>${order.length} gifts, zero leaks.</p>
+   <p class="muted">${ev.people.filter(p=>p.guess&&p.guess===giverOf(ev,p.id)).length} people guessed their ${esc(T().santa)} correctly.</p>
+   <div class="row" style="justify-content:center"><a class="btn alt" href="#/wall">Open the thank-you wall</a><button class="btn ghost sm" data-act="restartrev">Replay from the start</button></div></div>`;}
+  const g=order[i],r=a[g],R=person(ev,r),shown=session.revShown===i;
+  let guessLine='';
+  if(shown){guessLine=R.guess?(R.guess===g?`🎯 ${esc(R.name)} guessed it!`:`${esc(R.name)} guessed ${esc(nameOf(ev,R.guess))}`):`${esc(R.name)} didn't guess`;}
+  return `<div class="card center"><div class="muted">Pair ${i+1} of ${order.length}</div>
+   <h2 style="margin-top:6px">Who gifted ${esc(R.name)}?</h2>
+   <div class="giftbox ${shown?'open':''}" id="rbox"><div class="lid"></div><div class="base"></div></div>
+   ${shown?`<div class="big-name">${esc(nameOf(ev,g))}</div><div class="muted">${guessLine}</div>
+     <button class="btn big gold" style="margin-top:14px" data-act="nextpair">${i+1<order.length?'Next pair →':'Finish 🎉'}</button>`
+    :`<div id="drum" class="shuffle" style="font-size:1.6rem"></div><button class="btn big" data-act="drum">Drumroll… 🥁</button>`}</div>`;
+}
+
+function viewWall(){
+  const ev=state.event;
+  if(!ev||!ev.revealed)return `<div class="card center"><h2>Thank-you wall</h2><p class="muted">The wall opens after the reveal.</p></div>`;
+  return `<div class="card"><h2>Thank-you wall 💌</h2>${ev.thanks.length?ev.thanks.map(t=>`<div class="note"><small>${esc(nameOf(ev,t.from))} → ${esc(nameOf(ev,t.to))}</small>${esc(t.text)}</div>`).join(''):`<div class="empty">No notes yet. Everyone can write one from their private page.</div>`}</div>`;
+}
+
+/* ---------- router ---------- */
+function render(){
+  document.body.className='t-'+state.theme;
+  renderHeader();
+  const h=(location.hash||'#/').slice(1),parts=h.split('/').filter(Boolean),ev=state.event;let html;
+  if(parts[0]==='p')html=viewPerson(parts[1]||'');
+  else if(parts[0]==='reveal')html=viewReveal();
+  else if(parts[0]==='wall')html=viewWall();
+  else if(!ev||session.editing)html=viewCreate();
+  else if(!session.host)html=viewHostGate();
+  else html=viewHost();
+  $('#app').innerHTML=html;
+  const af=$('#app [autofocus]');if(af)af.focus();
+}
+window.addEventListener('hashchange',()=>{session.err='';render();scrollTo(0,0);});
+
+/* ---------- actions ---------- */
+function parseForm(){
+  const name=$('#f-name').value.trim()||'Secret Santa',budget=Math.max(50,parseInt($('#f-budget').value,10)||500),date=$('#f-date').value;
+  const lines=$('#f-people').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const people=[],seen={};
+  for(const l of lines){const i=l.indexOf(',');const nm=(i>-1?l.slice(0,i):l).trim(),tm=i>-1?l.slice(i+1).trim():'';if(!nm)continue;const k=nm.toLowerCase();if(seen[k])throw `Two people are called "${nm}". Add a surname or initial so the links don't get mixed up.`;seen[k]=1;people.push({name:nm,team:tm});}
+  if(people.length<3)throw 'Add at least 3 participants, one per line.';
+  const blocks=[];
+  for(const l of $('#f-blocks').value.split('\n').map(x=>x.trim()).filter(Boolean)){
+    const ab=l.split(/\s*(?:&|\+|,|\/)\s*/).filter(Boolean);
+    if(ab.length!==2)throw `I couldn't read "${l}". Write each pair as Name & Name.`;
+    const [x,y]=ab.map(s=>s.toLowerCase());
+    if(!seen[x]||!seen[y])throw `"${l}" names someone who isn't in the participant list.`;
+    if(x===y)throw `"${l}" pairs a person with themselves.`;
+    blocks.push([x,y]);
+  }
+  return {name,budget,date,people,blocks,sameTeamBlock:$('#f-team').checked,noSwap:$('#f-swap').checked};
+}
+const A={
+  theme(b){state.theme=b.dataset.v;save();seedFx();render();},
+  sample(){
+    $('#f-people').value='Ananya, HR\nRohan, Sales\nPriya, Sales\nKarthik, Tech\nMeera, Tech\nArjun, Finance\nSneha, Finance\nVikram, Ops\nDivya, Ops\nFarhan, Design';
+    $('#f-blocks').value='Meera & Arjun\nRohan & Priya';toast('Sample team loaded');
+  },
+  canceledit(){session.editing=false;session.err='';render();},
+  create(){
+    let f;try{f=parseForm();}catch(e){session.err=String(e);render();return;}
+    session.err='';const old=state.event;
+    if(!old){const pin=($('#f-pin').value||'').trim();if(!/^\d{4,6}$/.test(pin)){session.err='Choose a host PIN of 4 to 6 digits.';render();return;}
+      const salt=uid(8);state.event={id:uid(8),salt,hostPin:hashPin(pin,salt),created:Date.now(),people:[],blocks:[],messages:[],thanks:[],drawn:false,revealed:false};}
+    const ev=state.event,byName={};(old?old.people:[]).forEach(p=>byName[p.name.toLowerCase()]=p);
+    ev.name=f.name;ev.budget=f.budget;ev.date=f.date;ev.sameTeamBlock=f.sameTeamBlock;ev.noSwap=f.noSwap;
+    ev.people=f.people.map(p=>{const o=byName[p.name.toLowerCase()];return o?Object.assign(o,{name:p.name,team:p.team}):{id:uid(6),token:uid(12),name:p.name,team:p.team,pinHash:null,opened:false,wishlist:[],likes:'',avoid:'',status:'none',guess:null};});
+    const idBy={};ev.people.forEach(p=>idBy[p.name.toLowerCase()]=p.id);
+    ev.blocks=f.blocks.map(([x,y])=>[idBy[x],idBy[y]]);
+    session.host=true;session.editing=false;save();location.hash='#/';render();toast(old?'Saved':'Event created 🎉');
+  },
+  hostin(){const ev=state.event;if(hashPin(($('#h-pin').value||'').trim(),ev.salt)===ev.hostPin){session.host=true;session.err='';render();}else toast('That PIN doesn\'t match');},
+  lock(){session.host=false;render();},
+  edit(){session.editing=true;session.err='';render();},
+  draw(){
+    const ev=state.event,res=runDraw(ev);
+    if(res.error){session.err=res.error;render();return;}
+    session.err='';
+    const names=ev.people.map(p=>p.name),o=document.createElement('div');o.className='overlay';
+    o.innerHTML=`<div class="giftbox shake"><div class="lid"></div><div class="base"></div></div><div class="shuffle" id="sh"></div><div style="opacity:.8">Shuffling fairly…</div>`;
+    document.body.appendChild(o);
+    const iv=setInterval(()=>{o.querySelector('#sh').textContent=pick(names);},85);
+    setTimeout(()=>{clearInterval(iv);ev.sealed=seal(res.assign);ev.drawn=true;ev.drawnAt=Date.now();save();
+      o.querySelector('.giftbox').classList.remove('shake');o.querySelector('.giftbox').classList.add('open');
+      o.querySelector('#sh').textContent='Sealed! 🔒';o.lastElementChild.textContent='Nobody, not even you, can see the pairs.';
+      confetti(140);setTimeout(()=>{o.remove();render();},1500);},2300);
+  },
+  redraw(){const ev=state.event;if(ev.people.some(p=>p.opened)){toast('Someone already opened their link');return;}if(!confirm('Undo the draw? You can edit and draw again.'))return;ev.drawn=false;ev.sealed=null;save();render();},
+  copylink(b){copy(linkFor(person(state.event,b.dataset.id)));},
+  copyinvite(b){copy(invite(person(state.event,b.dataset.id)));},
+  resetpin(b){const p=person(state.event,b.dataset.id);if(!confirm(`Reset ${p.name}'s PIN? They'll set a new one next time they open their link.`))return;p.pinHash=null;save();render();toast('PIN reset');},
+  copynudge(){const ev=state.event,n=ev.people.length,no=ev.people.filter(p=>!p.opened).length,nw=ev.people.filter(p=>!p.wishlist.length).length,nr=ev.people.filter(p=>!p.status||p.status==='none').length;
+    copy(`${T().emoji} ${ev.name} update! ${countdownText().replace(/^\S+\s/,'')}. ${no?`${no} of ${n} still haven't opened their private link. `:''}${nw?`${nw} wishlists are still empty, so help your ${T().santa} out! `:''}${nr?`${nr} gifts still to buy (budget ₹${ev.budget}). `:'All gifts are ready! '}Open your private page today 🎁`);},
+  startreveal(){const ev=state.event;if(!confirm('Start the reveal? The pairs will no longer be secret.'))return;ev.revealed=true;ev.revealOrder=shuffle(Object.keys(getAssign(ev)));ev.revealIndex=0;session.revShown=-1;save();location.hash='#/reveal';},
+  restartrev(){state.event.revealIndex=0;session.revShown=-1;save();render();},
+  drum(b){b.disabled=true;const box=$('#rbox'),d=$('#drum');box.classList.add('shake');let k=0;const iv=setInterval(()=>{d.textContent='dum '.repeat(++k%4+1).trim()+'…';},220);
+    setTimeout(()=>{clearInterval(iv);session.revShown=state.event.revealIndex||0;render();confetti(120);},1900);},
+  nextpair(){state.event.revealIndex=(state.event.revealIndex||0)+1;session.revShown=-1;save();render();},
+  claim(b){const p=state.event.people.find(x=>x.token===b.dataset.tok),a=($('#p-pin').value||'').trim(),c=($('#p-pin2').value||'').trim();
+    if(!/^\d{4,6}$/.test(a)){toast('Use 4 to 6 digits');return;}if(a!==c){toast('The two PINs don\'t match');return;}
+    p.pinHash=hashPin(a,state.event.salt+p.id);p.opened=true;session.unlocked[p.id]=true;save();render();},
+  punlock(b){const p=state.event.people.find(x=>x.token===b.dataset.tok);
+    if(hashPin(($('#p-pin').value||'').trim(),state.event.salt+p.id)===p.pinHash){p.opened=true;session.unlocked[p.id]=true;save();render();}else toast('Wrong PIN');},
+  plock(b){delete session.unlocked[b.dataset.id];delete session.boxOpened[b.dataset.id];render();},
+  openbox(b){const box=$('#box');if(box.classList.contains('open'))return;box.classList.add('shake');
+    setTimeout(()=>{box.classList.remove('shake');box.classList.add('open');confetti(90);setTimeout(()=>{session.boxOpened[b.dataset.id]=true;render();},800);},900);},
+  ideas(b){const ev=state.event,a=getAssign(ev);session.ideas[b.dataset.id]=giftIdeas(person(ev,a[b.dataset.id]),ev.budget);render();},
+  status(b){const p=person(state.event,b.dataset.id);p.status=b.dataset.v;save();render();toast(b.dataset.v==='none'?'Noted':'Nice! The host only sees a count 🤫');},
+  myst(){const t=$('#hint').value;if(!t.trim()){toast('Type a hint first');return;}session.draft=t;const id=Object.keys(session.unlocked).find(k=>session.unlocked[k]);
+    const me=state.event.people.find(p=>location.hash.endsWith(p.token));session.variants[me.id]=mysterious(t);render();},
+  usevar(b){session.draft=session.variants[b.dataset.id][+b.dataset.i];delete session.variants[b.dataset.id];render();},
+  sendhint(b){const ev=state.event,t=$('#hint').value.trim();if(!t){toast('Write a hint first');return;}const a=getAssign(ev);
+    ev.messages.push({id:uid(6),giver:b.dataset.id,receiver:a[b.dataset.id],by:'giver',text:t.slice(0,280),ts:Date.now()});session.draft='';delete session.variants[b.dataset.id];save();render();toast('Slipped under the door 💌');},
+  reply(b){const ev=state.event,t=$('#reply').value.trim();if(!t){toast('Write a reply first');return;}
+    ev.messages.push({id:uid(6),giver:giverOf(ev,b.dataset.id),receiver:b.dataset.id,by:'receiver',text:t.slice(0,280),ts:Date.now()});save();render();toast('Reply sent anonymously');},
+  savewish(b){const p=person(state.event,b.dataset.id);p.wishlist=[0,1,2].map(i=>$('#w'+i).value.trim()).filter(Boolean);p.likes=$('#w-likes').value.trim();p.avoid=$('#w-avoid').value.trim();save();render();toast('Wishlist saved 📝');},
+  guess(b){const p=person(state.event,b.dataset.id);p.guess=$('#guess').value||null;save();toast(p.guess?'Guess locked in 🔒':'Guess cleared');},
+  thanks(b){const ev=state.event,t=$('#thx').value.trim();if(!t){toast('Write a note first');return;}const from=b.dataset.id,to=giverOf(ev,from);
+    const ex=ev.thanks.find(x=>x.from===from);if(ex){ex.text=t;ex.ts=Date.now();}else ev.thanks.push({from,to,text:t,ts:Date.now()});save();render();toast('Thank-you sent 💌');},
+  export(){const blob=new Blob([JSON.stringify(state,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='secret-santa-backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);},
+  wipe(){if(!confirm('Delete this event and everything in it? This cannot be undone.'))return;state.event=null;session.host=false;session.editing=false;save();location.hash='#/';render();}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b,e);}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.enter){const btn=document.querySelector(`[data-act="${e.target.dataset.enter}"]`);if(btn)btn.click();}});
+document.addEventListener('change',e=>{if(e.target.id!=='imp')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!('event' in d))throw 0;state=Object.assign({theme:'christmas',event:null},d);save();session.host=false;render();toast('Backup restored');}catch(err){toast('That file isn\'t a Secret Santa backup');}};r.readAsText(f);});
+
+/* ---------- festive effects ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d');let W=0,H=0,parts=[],bursts=[];
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+function np(init){const t=state.theme;return {x:Math.random()*W,y:init?Math.random()*H:(t==='diwali'?H+10:-10),r:Math.random()*2.6+1,s:Math.random()*.8+.35,d:Math.random()*6.3,c:pick(['#ff5d8f','#ffd23f','#2ec4b6','#ffffff','#9b5de5']),rot:Math.random()*6,tw:Math.random()*6};}
+function seedFx(){parts=[];if(reduce)return;const N=Math.min(110,Math.floor(W/10));for(let i=0;i<N;i++)parts.push(np(true));}
+function confetti(n){if(reduce)return;const cols=['#e6b84a','#c8102e','#0f6b47','#ffffff','#ff5d8f','#2ec4b6','#ffb703'];for(let i=0;i<n;i++)bursts.push({x:W/2+(Math.random()-.5)*80,y:H*.35,vx:(Math.random()-.5)*13,vy:-Math.random()*11-3,c:pick(cols),life:80+Math.random()*50,rot:Math.random()*6,vr:(Math.random()-.5)*.4});}
+function frame(){
+  cx.clearRect(0,0,W,H);const t=state.theme;
+  for(const p of parts){p.d+=.012;
+    if(t==='diwali'){p.y-=p.s*.6;p.x+=Math.sin(p.d)*.35;p.tw+=.07;cx.globalAlpha=.45+.55*Math.abs(Math.sin(p.tw));cx.fillStyle='#ffcf5c';cx.shadowColor='#ffb703';cx.shadowBlur=8;cx.beginPath();cx.arc(p.x,p.y,p.r*.9,0,7);cx.fill();cx.shadowBlur=0;}
+    else if(t==='birthday'){p.y+=p.s;p.x+=Math.sin(p.d)*.6;p.rot+=.03;cx.globalAlpha=.85;cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillStyle=p.c;cx.fillRect(-3,-5,6,10);cx.restore();}
+    else{p.y+=p.s;p.x+=Math.sin(p.d)*.5;cx.globalAlpha=.85;cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill();}
+    if(p.y>H+12||p.y<-12)Object.assign(p,np(false));
+  }
+  cx.globalAlpha=1;
+  for(const b of bursts){b.vy+=.22;b.vx*=.99;b.x+=b.vx;b.y+=b.vy;b.rot+=b.vr;b.life--;cx.save();cx.translate(b.x,b.y);cx.rotate(b.rot);cx.fillStyle=b.c;cx.fillRect(-4,-6,8,12);cx.restore();}
+  bursts=bursts.filter(b=>b.life>0&&b.y<H+20);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{rs();seedFx();});
+
+/* ---------- boot ---------- */
+load();rs();seedFx();frame();
+$('#lights').innerHTML='<span></span>'.repeat(Math.max(10,Math.floor(innerWidth/42)));
+render();
+setInterval(renderHeader,30000);
+</script>
+</body>
+</html>
